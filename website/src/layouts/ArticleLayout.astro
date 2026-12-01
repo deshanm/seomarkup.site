@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
-import { SITE_URL } from '../lib/extension-meta';
+import { SITE_URL, storeUrl } from '../lib/extension-meta';
+import { ARTICLES } from '../lib/articles';
 
 // Astro's MDX `layout:` frontmatter passes data in Astro.props.frontmatter
 // (not flattened into Astro.props directly like .md files do).
@@ -10,7 +11,9 @@ const fm: Record<string, any> = (Astro.props as any).frontmatter ?? Astro.props;
 const title: string = fm.title ?? '';
 const description: string = fm.description ?? '';
 const author: string = fm.author ?? 'Deshan M';
-const ogImage: string | undefined = fm.ogImage;
+const ogImage: string = fm.ogImage ?? `${SITE_URL}/og-image.png`;
+// Legal pages (privacy, terms) are plain WebPages, not articles.
+const isArticle: boolean = (fm.pageType ?? 'Article') === 'Article';
 
 // Dates can arrive as JS Date objects (YAML auto-parse) or ISO strings
 function fmtDate(d: unknown): string {
@@ -28,9 +31,13 @@ const updatedAtDisplay = fmtDate(fm.updatedAt);
 const url = Astro.url.href;
 const slug = Astro.url.pathname;
 
-const articleSchema = {
+const current = ARTICLES.find(a => `/${a.slug}/` === slug);
+const related = isArticle ? ARTICLES.filter(a => a !== current).slice(0, 3) : [];
+
+const articleSchema = isArticle ? {
   "@context": "https://schema.org",
   "@type": "Article",
+  "mainEntityOfPage": url,
   "headline": title,
   "description": description,
   "author": { "@type": "Person", "name": author },
@@ -43,7 +50,14 @@ const articleSchema = {
     "url": SITE_URL,
     "logo": { "@type": "ImageObject", "url": `${SITE_URL}/logo.png` }
   },
-  ...(ogImage ? { "image": ogImage } : {}),
+  "image": ogImage,
+} : {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": title,
+  "description": description,
+  "url": url,
+  ...(updatedAt || publishedAt ? { "dateModified": updatedAt || publishedAt } : {}),
 };
 
 const breadcrumbSchema = {
@@ -51,17 +65,24 @@ const breadcrumbSchema = {
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
-    { "@type": "ListItem", "position": 2, "name": title, "item": url },
+    ...(isArticle
+      ? [
+          { "@type": "ListItem", "position": 2, "name": "Resources", "item": `${SITE_URL}/resources/` },
+          { "@type": "ListItem", "position": 3, "name": title, "item": url },
+        ]
+      : [{ "@type": "ListItem", "position": 2, "name": title, "item": url }]),
   ]
 };
 ---
 
-<BaseLayout {title} {description} ogType="article" jsonLd={[articleSchema, breadcrumbSchema]}>
-  <Fragment slot="head">
-    {publishedAt && <meta property="article:published_time" content={publishedAt} />}
-    {updatedAt && <meta property="article:modified_time" content={updatedAt} />}
-    <meta property="article:author" content={author} />
-  </Fragment>
+<BaseLayout {title} {description} ogImage={ogImage} ogType={isArticle ? 'article' : 'website'} jsonLd={[articleSchema, breadcrumbSchema]}>
+  {isArticle && (
+    <Fragment slot="head">
+      {publishedAt && <meta property="article:published_time" content={publishedAt} />}
+      {updatedAt && <meta property="article:modified_time" content={updatedAt} />}
+      <meta property="article:author" content={author} />
+    </Fragment>
+  )}
 
   <!-- Article header -->
   <section class="bg-white border-b border-gray-100 pt-12 pb-14 sm:pt-16 sm:pb-16">
@@ -70,20 +91,28 @@ const breadcrumbSchema = {
       <nav class="mb-8" aria-label="Breadcrumb">
         <ol class="flex items-center gap-1.5 text-[13px] text-gray-500">
           <li><a href="/" class="hover:text-gray-800 no-underline transition-colors duration-100">Home</a></li>
-          <li class="text-gray-300" aria-hidden="true">/</li>
-          <li><a href="/resources/" class="hover:text-gray-800 no-underline transition-colors duration-100">Resources</a></li>
+          {isArticle && (
+            <>
+              <li class="text-gray-300" aria-hidden="true">/</li>
+              <li><a href="/resources/" class="hover:text-gray-800 no-underline transition-colors duration-100">Resources</a></li>
+            </>
+          )}
           <li class="text-gray-300" aria-hidden="true">/</li>
           <li class="text-gray-700 font-medium truncate max-w-[200px] sm:max-w-none" aria-current="page">{title}</li>
         </ol>
       </nav>
 
-      <p class="text-[11px] font-mono uppercase tracking-[0.15em] text-gray-500 mb-3">Article</p>
+      <p class="text-[11px] font-mono uppercase tracking-[0.15em] text-gray-500 mb-3">{isArticle ? 'Article' : 'Legal'}</p>
       <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-black tracking-tight text-balance leading-[1.1] mb-4 max-w-3xl">{title}</h1>
       <p class="text-base sm:text-lg text-gray-600 leading-[1.6] max-w-2xl mb-6">{description}</p>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-gray-500">
-        <span>By <span class="font-medium text-gray-700">{author}</span></span>
-        <span class="text-gray-300" aria-hidden="true">·</span>
-        <time datetime={publishedAt}>{publishedAtDisplay}</time>
+        {isArticle && (
+          <>
+            <span>By <span class="font-medium text-gray-700">{author}</span></span>
+            <span class="text-gray-300" aria-hidden="true">·</span>
+          </>
+        )}
+        <span>{isArticle ? 'Published' : 'Effective'} <time datetime={publishedAt}>{publishedAtDisplay}</time></span>
         {updatedAt && updatedAt !== publishedAt && (
           <>
             <span class="text-gray-300" aria-hidden="true">·</span>
@@ -101,6 +130,26 @@ const breadcrumbSchema = {
         <article class="prose prose-lg prose-gray max-w-none">
           <slot />
         </article>
+        {(related.length > 0 || current?.tool) && (
+          <nav class="mt-14 pt-10 border-t border-gray-200" aria-labelledby="related-heading">
+            <h2 id="related-heading" class="text-[11px] font-mono uppercase tracking-[0.15em] text-gray-500 mb-4">Read next</h2>
+            <ul class="grid gap-3">
+              {related.map(a => (
+                <li>
+                  <a href={`/${a.slug}/`} class="block bg-white border border-gray-200 hover:border-gray-400 rounded-xl px-5 py-4 no-underline transition-colors duration-150">
+                    <span class="block text-[15px] font-bold text-black leading-snug">{a.title}</span>
+                    <span class="block text-[13px] text-gray-600 mt-1 leading-snug">{a.description}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {current?.tool && (
+              <p class="mt-6 text-[14px] text-gray-700">
+                Try it: <a href={current.tool.href} class="font-semibold text-black underline underline-offset-4 decoration-yellow-400 decoration-2">{current.tool.label} →</a>
+              </p>
+            )}
+          </nav>
+        )}
       </div>
     </div>
   </section>
@@ -115,7 +164,8 @@ const breadcrumbSchema = {
           <p class="text-gray-400 text-[14px] leading-relaxed">Every JSON-LD block on any page, parsed and readable. One click, no account.</p>
         </div>
         <a
-          href="https://chromewebstore.google.com/detail/structured-data-schema-in/gaclifbkjcockpefkcjpgggmeolckind"
+          href={storeUrl('article-cta')}
+          data-cta="article-cta"
           target="_blank"
           rel="noopener"
           class="flex-shrink-0 inline-flex items-center gap-2.5 bg-yellow-400 hover:bg-yellow-300 text-black font-bold py-3.5 px-6 rounded-lg no-underline transition-[background-color,transform] duration-150 ease-out-strong active:scale-[0.97] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"

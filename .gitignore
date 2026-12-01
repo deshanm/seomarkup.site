@@ -26,3 +26,6 @@ website/yarn-error.log*
 # OS
 Thumbs.db
 ehthumbs.db
+# Root tooling (extension tests and lint)
+/node_modules/
+/dist/

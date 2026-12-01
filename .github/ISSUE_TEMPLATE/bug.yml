@@ -1,0 +1,25 @@
+name: Bug report
+description: Something in the extension or on seomarkup.site doesn't work
+labels: [bug]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Chrome extension, Website tool, Website page]
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Page URL you were inspecting (or the site page)
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Extension version (chrome://extensions)

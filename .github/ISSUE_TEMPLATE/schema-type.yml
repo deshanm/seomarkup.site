@@ -1,0 +1,19 @@
+name: Schema type or rule request
+description: Ask for a schema type in the generator, or a Google rule the extension should check
+labels: [enhancement]
+body:
+  - type: input
+    id: type
+    attributes:
+      label: Schema.org type
+      placeholder: e.g. Recipe, JobPosting
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Link to Google's documentation for it
+  - type: textarea
+    id: why
+    attributes:
+      label: What should SEOMarkup do with it?

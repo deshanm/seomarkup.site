@@ -9,13 +9,22 @@ Two independent subprojects share this root:
 - **`app/`** — Chrome extension (MV3, vanilla JS, no build step)
 - **`website/`** — Astro 6 marketing site + free tools (Tailwind CSS v4, Preact islands, MDX)
 
-They are linked only by `website/src/lib/extension-meta.ts`, which imports `app/manifest.json` via a Vite alias to keep the extension version in sync.
+They are linked by plain imports: `website/src/lib/extension-meta.ts` imports `app/manifest.json` (version), the changelog page imports `CHANGELOG` from `app/constants.js`, and `scripts/check-site-jsonld.js` runs `app/rules.js` over the built site.
 
 ## Commands
 
 ### Chrome extension (`app/`)
 
-No build step. Load unpacked from `app/` in `chrome://extensions` with Developer mode enabled. There are no test or lint commands — validate manually using the testing checklist in `app/README.md`.
+No build step. Load unpacked from `app/` in `chrome://extensions` with Developer mode enabled. Tooling lives at the repo root so nothing extra ships in the extension:
+
+```bash
+npm install
+npm test        # node:test over tests/ (rules, helpers, extract + tree against jsdom)
+npm run lint    # ESLint for app/, tests/, scripts/
+npm run zip     # dist/seomarkup-<version>.zip
+```
+
+When the extension changes, bump `version` in `app/manifest.json` and add the matching first entry to `CHANGELOG` in `app/constants.js` (a test enforces it; the website's /changelog reads it too, and the site shows the manifest version as current, so upload to the Web Store soon after merging).
 
 ### Website (`website/`)
 
@@ -23,11 +32,12 @@ No build step. Load unpacked from `app/` in `chrome://extensions` with Developer
 cd website
 npm install
 npm run dev      # http://localhost:4321
+npm run check    # astro check
 npm run build    # production build → dist/
 npm run preview  # preview production build
 ```
 
-No linter is configured. TypeScript is checked implicitly by Astro during build.
+CI (`.github/workflows/ci.yml`) runs the extension tests and lint, the website check and build, the site JSON-LD check, and a link checker.
 
 ## Architecture: website
 
@@ -35,7 +45,7 @@ No linter is configured. TypeScript is checked implicitly by Astro during build.
 
 **Layouts:**
 - `BaseLayout.astro` — wraps every page with the yellow-header nav, footer, and global SEO tags
-- `ArticleLayout.astro` — extends BaseLayout; automatically injects `Article` + `BreadcrumbList` + `FAQPage` JSON-LD for MDX resource pages
+- `ArticleLayout.astro` — extends BaseLayout; injects `Article` + `BreadcrumbList` JSON-LD, the Updated date and "Read next" links for MDX articles
 - `ToolLayout.astro` — extends BaseLayout with tool-page chrome
 
 **Tools (Preact islands):**
@@ -43,18 +53,19 @@ No linter is configured. TypeScript is checked implicitly by Astro during build.
 - `RichResultPreview.tsx` / `SerpPreview.tsx` — client-side Google SERP preview
 
 **Content:**
-- Resource articles live as MDX files directly in `src/pages/` (not in a content collection). Frontmatter fields: `title`, `description`, `publishedAt`, `updatedAt`, `author`.
-- New resource pages go in `src/pages/resources/your-slug.mdx`.
+- Articles live as MDX files directly in `src/pages/<slug>.mdx` (not in a content collection). Frontmatter fields: `title`, `description`, `publishedAt`, `updatedAt`, `author`, `layout`.
+- Each article also needs an entry in `src/lib/articles.ts` (resources index, sitemap, related links).
+- Google's rich-result rules change often (FAQ restricted and HowTo removed in 2023, sitelinks search box retired 2024, several types phased out 2025). Don't describe a feature as current without checking Google Search Central.
 
 ## Architecture: extension (`app/`)
 
-Entry point is `popup.html` → `popup.js`. The content-script payload (`getSchemaJson`) lives in `utils.js` and is injected into the active tab via `chrome.scripting.executeScript` at popup open time — there is no persistent background script.
+Entry point is `popup.html` → `popup.js`. `extractPage()` in `extract.js` is injected into the active tab via `chrome.scripting.executeScript` when the popup opens (it must stay self-contained: no imports). There is no background script.
 
-Key files: `popup.js` (orchestration), `utils.js` (schema extraction + DOM helpers), `constants.js` (inline SVG strings), `libs/jsonTree/` (vendored tree renderer).
+Key files: `popup.js` (orchestration and UI), `extract.js` (JSON-LD, Microdata, RDFa, page basics, source-vs-rendered check), `rules.js` (Google rich-result checks, pure), `tree.js` (JSON tree; builds DOM with `textContent` only, never `innerHTML` with page data), `utils.js` (popup helpers), `constants.js` (icons, URLs, changelog).
 
-## Design system
+## Design system (website)
 
-Defined in `DESIGN.md`. Key constraints to respect when touching UI:
+There is no separate design doc; these rules are the spec. Respect them when touching website UI:
 
 - **Palette:** black (#000), white, and yellow (#facc15) only. No other hues.
 - **Yellow is a signal, not a paint color** — used only on active CTAs, eyebrow labels, and earned states. Rare on white sections; more present on dark ones.
@@ -64,7 +75,9 @@ Defined in `DESIGN.md`. Key constraints to respect when touching UI:
 - **Sections alternate tonal planes** (white → yellow-wash → near-black → white) rather than using shadows for depth.
 - The yellow header (`#fde68a`) is a brand signature — do not normalize it to white.
 
-See `DESIGN.md` for the full component spec (buttons, cards, pills, inputs, elevation rules).
+## Backlog
+
+All known bugs and improvement ideas live in `docs/IMPROVEMENTS.md` (priority + size per item). Tick items off there when a PR lands.
 
 ## Deployment
 

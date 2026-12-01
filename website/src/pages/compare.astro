@@ -1,0 +1,125 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_URL, storeUrl } from '../lib/extension-meta';
+
+const tools = ['SEOMarkup', 'Google Rich Results Test', 'Schema.org Validator', 'Chrome DevTools'];
+
+// Plain-text cells. Keep every claim checkable; say "partly" rather than overstate.
+const rows: { feature: string; cells: string[] }[] = [
+  { feature: 'What it is', cells: ['Chrome extension', 'Web tool by Google', 'Web tool by Schema.org', 'Built into Chrome'] },
+  { feature: 'Reads the page you have open, after JavaScript ran', cells: ['Yes', 'Fetches the URL itself and renders it', 'Fetches the URL itself', 'Yes'] },
+  { feature: 'Works on localhost, staging and signed-in pages', cells: ['Yes', 'Only by pasting code', 'Only by pasting code', 'Yes'] },
+  { feature: 'Says which Google rich results the page can get', cells: ['Basic checks (from v1.1.0)', 'Yes, the authoritative answer', 'No', 'No'] },
+  { feature: 'Checks every schema.org type, not only Google\'s', cells: ['Shows them; no full validation', 'No, only types Google supports', 'Yes', 'No'] },
+  { feature: 'Microdata and RDFa', cells: ['Counted; shown from v1.1.0', 'Yes', 'Yes', 'Visible in the HTML only'] },
+  { feature: 'Readable tree, search, copy and download', cells: ['Yes', 'Partly (tree view)', 'Partly (tree view)', 'No, raw source'] },
+  { feature: 'Sends the page anywhere', cells: ['No, runs in your browser', 'Yes, Google fetches it', 'Yes, the validator fetches it', 'No'] },
+  { feature: 'Cost', cells: ['Free, open source', 'Free', 'Free', 'Free'] },
+];
+
+const sections = [
+  {
+    name: 'SEOMarkup',
+    best: 'Quickly seeing the structured data on the page in front of you, including pages Google cannot reach, while you browse.',
+    limits: 'It is not Google. Its checks follow Google\'s documentation but cannot tell you what Googlebot saw or whether a result will show.',
+  },
+  {
+    name: 'Google Rich Results Test',
+    best: 'The final word on whether a page is eligible for Google\'s rich results, using Google\'s own crawler and rendering.',
+    links: [{ href: 'https://search.google.com/test/rich-results', label: 'Open the Rich Results Test' }],
+    limits: 'It only knows the types Google supports, and it needs a public URL or pasted code.',
+  },
+  {
+    name: 'Schema.org Validator',
+    best: 'Checking any schema.org markup against the vocabulary itself, for every type and in every syntax.',
+    links: [{ href: 'https://validator.schema.org/', label: 'Open the Schema.org Validator' }],
+    limits: 'It says nothing about Google eligibility; valid schema.org can still earn no rich result.',
+  },
+  {
+    name: 'Chrome DevTools',
+    best: 'Seeing exactly what is in the HTML and DOM, including how and when a script added the markup.',
+    limits: 'You search raw source by hand; there is no parsing, tree or error help.',
+  },
+];
+
+const breadcrumb = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
+    { "@type": "ListItem", "position": 2, "name": "Compare tools", "item": `${SITE_URL}/compare/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="SEOMarkup vs Rich Results Test vs Schema.org Validator vs DevTools | SEOMarkup"
+  description="An honest comparison of four ways to check structured data: the SEOMarkup extension, Google's Rich Results Test, the Schema.org Validator and Chrome DevTools. What each does best."
+  jsonLd={breadcrumb}
+>
+  <section class="bg-white border-b border-gray-100 pt-14 pb-16 sm:pt-20 sm:pb-20">
+    <div class="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
+      <p class="text-[11px] font-mono uppercase tracking-[0.15em] text-gray-500 mb-3">Compare</p>
+      <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-black tracking-tight text-balance leading-[1.1] mb-4 max-w-3xl">Which structured data tool should you use?</h1>
+      <p class="text-base sm:text-lg text-gray-600 leading-[1.6] max-w-2xl">
+        Usually more than one. Each of these four is the best at something different. Here is what each does well and where it stops.
+      </p>
+    </div>
+  </section>
+
+  <section class="bg-gray-50 border-b border-gray-100 py-14 sm:py-20">
+    <div class="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
+      <div class="overflow-x-auto -mx-5 sm:mx-0" tabindex="0" role="region" aria-label="Comparison table (scrolls sideways)">
+        <table class="w-full min-w-[760px] bg-white border border-gray-200 rounded-2xl text-left" style="border-collapse:separate;border-spacing:0">
+          <caption class="sr-only">Structured data tools compared</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="p-4 text-[11px] font-mono uppercase tracking-[0.12em] text-gray-500 w-[24%]">Feature</th>
+              {tools.map(t => <th scope="col" class={`p-4 text-[13px] font-bold ${t === 'SEOMarkup' ? 'text-black' : 'text-gray-800'}`}>{t}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(r => (
+              <tr>
+                <th scope="row" class="p-4 border-t border-gray-100 text-[14px] font-semibold text-gray-900 align-top">{r.feature}</th>
+                {r.cells.map(c => <td class="p-4 border-t border-gray-100 text-[14px] text-gray-700 align-top">{c}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-4 text-[12px] text-gray-500">Checked December 2026. Tools change; tell us if something here is out of date using the Feedback button.</p>
+    </div>
+  </section>
+
+  <section class="bg-white py-14 sm:py-20">
+    <div class="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-5">
+      {sections.map(s => (
+        <div class="border border-gray-200 rounded-2xl p-6 sm:p-8">
+          <h2 class="text-xl font-bold text-black tracking-tight mb-3">{s.name}</h2>
+          <p class="text-[15px] text-gray-700 leading-[1.6] mb-3"><strong class="text-black">Best for:</strong> {s.best}</p>
+          <p class="text-[15px] text-gray-700 leading-[1.6]"><strong class="text-black">Where it stops:</strong> {s.limits}</p>
+          {s.links?.map(l => (
+            <p class="mt-4"><a href={l.href} target="_blank" rel="noopener" class="text-[14px] font-semibold text-black underline underline-offset-4">{l.label} ↗</a></p>
+          ))}
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="bg-[#030712] py-14 sm:py-20">
+    <div class="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8">
+      <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-4">A workflow that uses all four</h2>
+      <ol class="space-y-3 text-[15px] text-gray-300 leading-[1.6] list-decimal pl-5">
+        <li>While building, open the page and check it with SEOMarkup, or use DevTools to see where the script comes from.</li>
+        <li>Paste the markup into the Schema.org Validator to catch vocabulary mistakes.</li>
+        <li>Once the page is public, run the Rich Results Test to confirm what Google can use.</li>
+        <li>Watch the Enhancements reports in Google Search Console after Google recrawls the page.</li>
+      </ol>
+      <a href={storeUrl('compare')} data-cta="compare" target="_blank" rel="noopener"
+        class="mt-8 inline-flex items-center gap-2.5 bg-yellow-400 hover:bg-yellow-300 text-black font-bold py-3.5 px-6 rounded-lg no-underline transition-[background-color,transform] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+        Add SEOMarkup to Chrome — Free
+      </a>
+    </div>
+  </section>
+</BaseLayout>
