@@ -52,6 +52,7 @@ jobs:
             --root-dir website/dist
             --max-retries 2
             --accept 200,206,429,403
+            --exclude "^https://www\\.seomarkup\\.site"
             --exclude "linkedin\\.com"
             --exclude "chromewebstore\\.google\\.com"
             --exclude "googletagmanager\\.com"
