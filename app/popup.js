@@ -1,6 +1,6 @@
 import { extractPage } from "./extract.js";
-import { checkItem, checkPage, definedIds, typesOf, shortType } from "./rules.js";
-import { renderTree, setAllOpen, highlight } from "./tree.js";
+import { checkItem, typesOf, shortType } from "./rules.js";
+import { renderTree, highlight } from "./tree.js";
 import {
   downloadJSON,
   copyToClipboard,
@@ -33,14 +33,12 @@ const DEFAULT_FEEDBACK_STATE = {
   snoozedUntil: 0,
   lastSeenVersion: "",
 };
-const FORMAT_LABEL = { "json-ld": "JSON-LD", microdata: "Microdata", rdfa: "RDFa" };
+const FORMAT_LABEL = { microdata: "Microdata", rdfa: "RDFa" };
 
 const state = {
-  items: [], // { data, context, format, block?, inSource?, check }
-  cards: [], // { el, panel, tree, item }
+  cards: [], // { el, panel, tree }
   matches: [],
   current: -1,
-  typeFilter: null,
   feedback: { ...DEFAULT_FEEDBACK_STATE },
 };
 
@@ -98,7 +96,6 @@ async function init() {
   setupLinks();
   setupDropdown();
   setupSearch();
-  setupBulkActions();
   const star = document.querySelector("#rate-us-link .rate-star");
   if (star) star.innerHTML = starSVG;
   await loadFeedbackState();
@@ -110,8 +107,7 @@ function setupLinks() {
   $("footer-site-link").href = withUtm(`${SITE_URL}/`, "footer");
   $("feedback-link").href = withUtm(`${SITE_URL}/#feedback-open`, "feedback");
   $("rate-us-link").href = withUtm(`${STORE_URL}/reviews`, "footer_rate");
-  $("generator-link").href = withUtm(`${SITE_URL}/schema-generator`, "empty_state");
-  $("learn-link").href = withUtm(`${SITE_URL}/schema-cheat-sheet`, "empty_state");
+  $("generator-link").href = withUtm(`${SITE_URL}/schema-generator/`, "empty_state");
 }
 
 function setupDropdown() {
@@ -142,11 +138,6 @@ function setValidatorLinks(url) {
   $("schema-link").href = `https://validator.schema.org/#url=${encodeURIComponent(url)}`;
 }
 
-async function getActiveTab() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab;
-}
-
 async function runExtract(tabId) {
   const [result] = await chrome.scripting.executeScript({ target: { tabId }, func: extractPage });
   return result?.result;
@@ -156,7 +147,7 @@ async function load() {
   const loading = $("loading");
   let tab;
   try {
-    tab = await getActiveTab();
+    [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   } catch {
     tab = null;
   }
@@ -195,130 +186,67 @@ async function load() {
 // ---------- rendering ----------
 
 function render(payload) {
-  const { items = [], errors = [], warnings = [], page = null, sourceChecked = false } = payload || {};
+  const { items = [], errors = [] } = payload || {};
   $("loading").hidden = true;
-  $("loading").style.display = "none";
 
-  state.items = items.map((item) => ({ ...item, check: checkItem(item) }));
+  const checked = items.map((item) => ({ ...item, check: checkItem(item) }));
   state.cards = [];
   state.matches = [];
   state.current = -1;
-  state.typeFilter = null;
 
-  renderBanners({ errors, warnings, sourceChecked });
-  renderPageBasics(page);
+  renderBanners(checked, errors);
 
   const content = $("json-content");
   content.replaceChildren();
-  const hasItems = state.items.length > 0;
+  const hasItems = checked.length > 0;
   document.querySelector(".fixed-search-container").hidden = !hasItems;
   $("no-data-content").hidden = hasItems || errors.length > 0;
   content.hidden = !hasItems;
   if (!hasItems) return;
 
-  const idTargets = definedIds(state.items);
-  let lastFormat = null;
-  state.items.forEach((item, index) => {
-    if (item.format !== lastFormat && (lastFormat !== null || item.format !== "json-ld")) {
-      const heading = document.createElement("h2");
-      heading.className = "format-heading";
-      heading.textContent = FORMAT_LABEL[item.format];
-      content.appendChild(heading);
-    }
-    lastFormat = item.format;
-    state.cards.push(createCard(item, index, idTargets, content));
-  });
-
-  renderTypeFilters();
-  // One item: open it. Several: open the first so data is visible without a click.
-  if (state.cards.length) setCardOpen(state.cards[0], true);
+  checked.forEach((item, index) => state.cards.push(createCard(item, index, content)));
+  setCardOpen(state.cards[0], true);
 }
 
-function banner(className, title) {
-  const el = document.createElement("div");
-  el.className = `banner ${className}`;
-  if (title) {
-    const h = document.createElement("h3");
-    h.textContent = title;
-    el.appendChild(h);
-  }
-  return el;
-}
-
-function renderBanners({ errors, warnings, sourceChecked }) {
+function renderBanners(items, errors) {
   const box = $("banners");
   box.replaceChildren();
 
-  const fb = state.feedback;
-  if (state.items.length > 0 && shouldShowRatingPrompt(fb)) renderRatingPrompt(box);
-  else renderChangelog(box, fb);
+  if (items.length > 0 && shouldShowRatingPrompt(state.feedback)) renderRatingPrompt(box);
+  else renderChangelog(box, state.feedback);
 
   if (errors.length) {
-    const el = banner("error-banner", `${errors.length} JSON-LD block${errors.length > 1 ? "s" : ""} can't be parsed`);
+    const el = document.createElement("div");
+    el.className = "banner error-banner";
+    const h = document.createElement("h3");
+    h.textContent = `${errors.length} JSON-LD block${errors.length > 1 ? "s" : ""} can't be read`;
+    el.appendChild(h);
     errors.forEach((err) => {
       const details = document.createElement("details");
       const summary = document.createElement("summary");
       summary.textContent = `Script ${err.block}: ${err.message}`;
-      details.appendChild(summary);
       const pre = document.createElement("pre");
       pre.textContent = err.snippet;
-      details.appendChild(pre);
+      details.append(summary, pre);
       el.appendChild(details);
     });
     box.appendChild(el);
   }
 
-  const notes = [
-    ...warnings.map((w) => ({ level: "warning", message: `Script ${w.block}: ${w.message}` })),
-    ...checkPage(state.items),
-  ];
-  const injected = state.items.filter((i) => i.format === "json-ld" && i.inSource === false).length;
-  if (injected) {
-    notes.push({
-      level: "info",
-      message: `${injected} JSON-LD item${injected > 1 ? "s are" : " is"} added by JavaScript (not in the page source). Google usually renders JavaScript, but other crawlers and AI tools may not see ${injected > 1 ? "them" : "it"}.`,
-    });
-  } else if (!sourceChecked && state.items.some((i) => i.format === "json-ld")) {
-    notes.push({ level: "info", message: "Couldn't fetch the page source, so items aren't marked as in source or added by JavaScript." });
+  if (items.length) {
+    const needFixes = items.filter((i) => i.check.status === "error").length;
+    const line = document.createElement("p");
+    line.className = "status-line";
+    line.textContent =
+      `${items.length} item${items.length > 1 ? "s" : ""} found` +
+      (needFixes ? ` · ${needFixes} need${needFixes > 1 ? "" : "s"} fixing` : "");
+    box.appendChild(line);
   }
-  if (notes.length) {
-    const el = banner("info-banner");
-    const list = document.createElement("ul");
-    notes.forEach((n) => {
-      const li = document.createElement("li");
-      li.className = `note-${n.level}`;
-      li.textContent = n.message;
-      list.appendChild(li);
-    });
-    el.appendChild(list);
-    box.appendChild(el);
-  }
-
-  const counts = summarizeStatus();
-  if (counts) {
-    const el = document.createElement("p");
-    el.className = "status-line";
-    el.textContent = counts;
-    box.appendChild(el);
-  }
-}
-
-function summarizeStatus() {
-  if (!state.items.length) return "";
-  const n = state.items.length;
-  const errors = state.items.filter((i) => i.check.status === "error").length;
-  const warnings = state.items.filter((i) => i.check.status === "warning").length;
-  const eligible = new Set();
-  state.items.forEach((i) => i.check.features.forEach((f) => f.status === "eligible" && eligible.add(f.name)));
-  const parts = [`${n} item${n > 1 ? "s" : ""}`];
-  if (errors) parts.push(`${errors} with errors`);
-  if (warnings) parts.push(`${warnings} with warnings`);
-  if (eligible.size) parts.push(`eligible: ${[...eligible].join(", ")}`);
-  return parts.join(" · ");
 }
 
 function renderRatingPrompt(container) {
-  const el = banner("rating-banner");
+  const el = document.createElement("div");
+  el.className = "banner rating-banner";
   const text = document.createElement("div");
   text.className = "rating-banner-text";
   const strong = document.createElement("strong");
@@ -373,7 +301,8 @@ function renderChangelog(container, fb) {
     setFeedbackState({ lastSeenVersion: version });
     return;
   }
-  const el = banner("changelog-banner");
+  const el = document.createElement("div");
+  el.className = "banner changelog-banner";
   const header = document.createElement("div");
   header.className = "changelog-header";
   const pill = document.createElement("span");
@@ -401,105 +330,71 @@ function renderChangelog(container, fb) {
   container.appendChild(el);
 }
 
-function renderPageBasics(page) {
-  const box = $("page-basics");
-  const list = $("page-basics-list");
-  list.replaceChildren();
-  if (!page) {
-    box.hidden = true;
-    return;
-  }
-  const rows = [
-    ["Title", page.title, page.title ? `${page.title.length} characters` : "Missing"],
-    ["Description", page.description, page.description ? `${page.description.length} characters` : "Missing"],
-    ["Canonical", page.canonical, page.canonical ? (page.canonical === page.url ? "Points to this URL" : "Points to another URL") : "Missing"],
-    ["Robots", page.robots, page.robots ? "" : "Not set (indexable)"],
-    ["Language", page.lang, page.lang ? "" : "Missing lang attribute"],
-    ["hreflang", page.hreflangCount ? `${page.hreflangCount} alternate links` : null, page.hreflangCount ? "" : "None"],
-    ["og:title", page.ogTitle, page.ogTitle ? "" : "Missing"],
-    ["og:description", page.ogDescription, page.ogDescription ? "" : "Missing"],
-    ["og:image", page.ogImage, page.ogImage ? "" : "Missing"],
-    ["twitter:card", page.twitterCard, page.twitterCard ? "" : "Missing"],
-  ];
-  rows.forEach(([label, value, note]) => {
-    const dt = document.createElement("dt");
-    dt.textContent = label;
-    const dd = document.createElement("dd");
-    if (value) {
-      const v = document.createElement("span");
-      v.className = "basics-value";
-      v.textContent = value;
-      dd.appendChild(v);
-    }
-    if (note) {
-      const n = document.createElement("span");
-      n.className = value ? "basics-note" : "basics-note is-missing";
-      n.textContent = note;
-      dd.appendChild(n);
-    }
-    list.append(dt, dd);
-  });
-  box.hidden = false;
-}
-
 function statusBadge(check) {
   const badge = document.createElement("span");
-  badge.className = `status-badge status-${check.status}`;
   const errors = check.issues.filter((i) => i.level === "error").length;
   const warnings = check.issues.filter((i) => i.level === "warning").length;
-  if (errors) badge.textContent = `${errors} error${errors > 1 ? "s" : ""}`;
-  else if (warnings) badge.textContent = `${warnings} warning${warnings > 1 ? "s" : ""}`;
-  else if (check.features.some((f) => f.status === "eligible")) badge.textContent = "Eligible";
-  else if (check.features.some((f) => f.status === "restricted" || f.status === "retired")) badge.textContent = "No rich result";
-  else badge.textContent = "Valid";
+  if (errors) {
+    badge.className = "status-badge status-error";
+    badge.textContent = `${errors} to fix`;
+  } else if (warnings) {
+    badge.className = "status-badge status-warning";
+    badge.textContent = `${warnings} tip${warnings > 1 ? "s" : ""}`;
+  } else {
+    badge.className = "status-badge status-ok";
+    badge.textContent = "Looks good";
+  }
   return badge;
 }
 
-function createCard(item, index, idTargets, content) {
-  const types = typesOf(item.data);
+function typeLabel(item) {
+  const raw = item.data["@type"];
+  const list = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw];
+  const wrap = document.createElement("span");
+  wrap.className = "accordion-type";
+  if (!list.length) {
+    wrap.textContent = "No @type";
+    return wrap;
+  }
+  list.forEach((type, i) => {
+    if (i > 0) wrap.append(", ");
+    const label = shortType(type);
+    const url = schemaOrgUrl(type);
+    if (!url) {
+      wrap.append(label);
+      return;
+    }
+    const a = document.createElement("a");
+    a.className = "type-link";
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = label;
+    a.title = `What is ${label}? (schema.org)`;
+    const arrow = document.createElement("span");
+    arrow.className = "type-link-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.innerHTML = externalLinkSVG;
+    a.appendChild(arrow);
+    a.addEventListener("click", (e) => e.stopPropagation());
+    wrap.appendChild(a);
+  });
+  return wrap;
+}
 
+function createCard(item, index, content) {
   const card = document.createElement("div");
   card.className = "accordion";
-  card.id = `item-${index}`;
   card.setAttribute("role", "button");
   card.setAttribute("tabindex", "0");
   card.setAttribute("aria-expanded", "false");
-  card.dataset.types = types.join(" ");
 
   const title = document.createElement("div");
   title.className = "accordion-title";
   const num = document.createElement("span");
   num.className = "accordion-index";
   num.textContent = String(index + 1);
-  title.appendChild(num);
-
-  const typeWrap = document.createElement("span");
-  typeWrap.className = "accordion-type";
-  (types.length ? (Array.isArray(item.data["@type"]) ? item.data["@type"] : [item.data["@type"]]) : [null]).forEach((rawType, i) => {
-    if (i > 0) typeWrap.append(", ");
-    const label = rawType ? shortType(rawType) : "No @type";
-    const url = rawType ? schemaOrgUrl(rawType) : null;
-    if (url) {
-      const a = document.createElement("a");
-      a.className = "type-link";
-      a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.textContent = label;
-      a.title = `Open ${label} on schema.org`;
-      const arrow = document.createElement("span");
-      arrow.className = "type-link-arrow";
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.innerHTML = externalLinkSVG;
-      a.appendChild(arrow);
-      a.addEventListener("click", (e) => e.stopPropagation());
-      typeWrap.appendChild(a);
-    } else {
-      typeWrap.append(label);
-    }
-  });
-  title.appendChild(typeWrap);
-
+  title.append(num, typeLabel(item));
   const summary = summaryOf(item.data);
   if (summary) {
     const s = document.createElement("span");
@@ -512,26 +407,19 @@ function createCard(item, index, idTargets, content) {
   const meta = document.createElement("div");
   meta.className = "accordion-meta";
   meta.appendChild(statusBadge(item.check));
-  if (item.format !== "json-ld") {
+  if (FORMAT_LABEL[item.format]) {
     const tag = document.createElement("span");
     tag.className = "tag";
     tag.textContent = FORMAT_LABEL[item.format];
     meta.appendChild(tag);
-  } else if (item.inSource === false) {
-    const tag = document.createElement("span");
-    tag.className = "tag";
-    tag.textContent = "Added by JS";
-    tag.title = "Not in the page's HTML source: injected by JavaScript after load.";
-    meta.appendChild(tag);
   }
-
   const actions = document.createElement("div");
   actions.className = "accordion-actions";
   const jsonLd = toJsonLd(item);
   actions.append(
-    iconButton(copySVG, item.format === "json-ld" ? "Copy JSON" : "Copy as JSON-LD", () => JSON.stringify(jsonLd, null, 2)),
-    iconButton(codeSVG, "Copy as <script> tag", () => scriptTag(jsonLd)),
-    downloadButton(jsonLd, types[0] || "schema", index)
+    copyButton(copySVG, "Copy JSON", () => JSON.stringify(jsonLd, null, 2)),
+    copyButton(codeSVG, "Copy as <script> tag", () => scriptTag(jsonLd)),
+    downloadButton(jsonLd, typesOf(item.data)[0] || "schema", index)
   );
   meta.appendChild(actions);
   card.appendChild(meta);
@@ -540,22 +428,14 @@ function createCard(item, index, idTargets, content) {
   panel.className = "panel";
   const wrapper = document.createElement("div");
   wrapper.className = "wrapper";
-  wrapper.appendChild(renderChecks(item));
-  const tree = renderTree(item.data, {
-    idTargets,
-    onIdClick: (target) => {
-      if (target === index) return;
-      const other = state.cards[target];
-      setCardOpen(other, true);
-      other.el.scrollIntoView({ block: "start", behavior: "smooth" });
-      other.el.focus();
-    },
-  });
+  const issues = renderIssues(item.check.issues);
+  if (issues) wrapper.appendChild(issues);
+  const tree = renderTree(item.data);
   wrapper.appendChild(tree);
   panel.appendChild(wrapper);
-
   content.append(card, panel);
-  const entry = { el: card, panel, tree, item };
+
+  const entry = { el: card, panel, tree };
   card.addEventListener("click", () => setCardOpen(entry, !card.classList.contains("active")));
   card.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target === card) {
@@ -566,43 +446,20 @@ function createCard(item, index, idTargets, content) {
   return entry;
 }
 
-function renderChecks(item) {
-  const box = document.createElement("div");
-  box.className = "checks";
-  const { issues, features } = item.check;
-  if (features.length) {
-    const row = document.createElement("div");
-    row.className = "features";
-    features.forEach((f) => {
-      const chip = document.createElement("span");
-      chip.className = `feature feature-${f.status}`;
-      const label = { eligible: "✓", "not-eligible": "✕", restricted: "!", retired: "–" }[f.status] || "";
-      chip.textContent = `${label} ${f.name}`;
-      chip.title = f.note || {
-        eligible: "Meets Google's required properties for this rich result.",
-        "not-eligible": "Missing required properties for this rich result.",
-        restricted: "Google limits who gets this rich result.",
-        retired: "Google no longer shows this rich result.",
-      }[f.status];
-      row.appendChild(chip);
-    });
-    box.appendChild(row);
-  }
-  if (issues.length) {
-    const list = document.createElement("ul");
-    list.className = "issues";
-    issues.forEach((issue) => {
-      const li = document.createElement("li");
-      li.className = `issue issue-${issue.level}`;
-      li.textContent = issue.message;
-      list.appendChild(li);
-    });
-    box.appendChild(list);
-  }
-  return box;
+function renderIssues(issues) {
+  if (!issues.length) return null;
+  const list = document.createElement("ul");
+  list.className = "issues";
+  issues.forEach((issue) => {
+    const li = document.createElement("li");
+    li.className = `issue issue-${issue.level}`;
+    li.textContent = issue.message;
+    list.appendChild(li);
+  });
+  return list;
 }
 
-function iconButton(svg, label, getText) {
+function copyButton(svg, label, getText) {
   const btn = document.createElement("button");
   btn.className = "icon-btn";
   btn.type = "button";
@@ -624,11 +481,9 @@ function iconButton(svg, label, getText) {
 function flash(btn, label, message) {
   btn.classList.add("is-copied");
   btn.dataset.tooltip = message;
-  if (btn.dataset.text !== undefined) btn.textContent = message;
   setTimeout(() => {
     btn.classList.remove("is-copied");
     btn.dataset.tooltip = label;
-    if (btn.dataset.text !== undefined) btn.textContent = btn.dataset.text;
   }, 1500);
 }
 
@@ -638,7 +493,7 @@ function downloadButton(json, type, index) {
   btn.type = "button";
   btn.innerHTML = downloadSVG;
   const safe = String(type).replace(/[^a-z0-9_-]/gi, "_");
-  const label = `Download ${type} as JSON`;
+  const label = "Download JSON";
   btn.dataset.tooltip = label;
   btn.setAttribute("aria-label", label);
   btn.addEventListener("click", (e) => {
@@ -653,77 +508,6 @@ function setCardOpen(entry, open) {
   entry.el.classList.toggle("active", open);
   entry.el.setAttribute("aria-expanded", open ? "true" : "false");
   entry.panel.classList.toggle("open", open);
-}
-
-// ---------- type filter ----------
-
-function renderTypeFilters() {
-  const box = $("type-filters");
-  box.replaceChildren();
-  const counts = new Map();
-  state.items.forEach((i) => {
-    const t = typesOf(i.data)[0] || "No @type";
-    counts.set(t, (counts.get(t) || 0) + 1);
-  });
-  if (counts.size < 2) return;
-  const make = (label, value) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "type-chip";
-    b.textContent = label;
-    b.setAttribute("aria-pressed", String(state.typeFilter === value));
-    b.addEventListener("click", () => {
-      state.typeFilter = state.typeFilter === value ? null : value;
-      applyTypeFilter();
-      box.querySelectorAll(".type-chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
-      b.setAttribute("aria-pressed", String(state.typeFilter === value));
-      if (state.typeFilter === null) box.firstChild.setAttribute("aria-pressed", "true");
-    });
-    return b;
-  };
-  box.appendChild(make("All", null));
-  [...counts.entries()].sort((a, b) => b[1] - a[1]).forEach(([t, n]) => box.appendChild(make(`${t} ${n}`, t)));
-}
-
-function applyTypeFilter() {
-  state.cards.forEach((c) => {
-    const first = typesOf(c.item.data)[0] || "No @type";
-    const show = state.typeFilter === null || first === state.typeFilter;
-    c.el.hidden = !show;
-    c.panel.hidden = !show;
-  });
-  document.querySelectorAll(".format-heading").forEach((h) => (h.hidden = state.typeFilter !== null));
-}
-
-// ---------- bulk actions ----------
-
-function visibleCards() {
-  return state.cards.filter((c) => !c.el.hidden);
-}
-
-function setupBulkActions() {
-  $("expand-all").addEventListener("click", () =>
-    visibleCards().forEach((c) => {
-      setCardOpen(c, true);
-      setAllOpen(c.tree, true);
-    })
-  );
-  $("collapse-all").addEventListener("click", () => visibleCards().forEach((c) => setCardOpen(c, false)));
-  const copyAll = $("copy-all");
-  copyAll.dataset.text = copyAll.textContent;
-  copyAll.addEventListener("click", () => {
-    const all = visibleCards().map((c) => toJsonLd(c.item));
-    copyToClipboard(JSON.stringify(all, null, 2))
-      .then(() => {
-        incrementValueAction();
-        flash(copyAll, "Copy all", "Copied!");
-      })
-      .catch(() => flash(copyAll, "Copy all", "Copy failed"));
-  });
-  $("download-all").addEventListener("click", () => {
-    downloadJSON(visibleCards().map((c) => toJsonLd(c.item)), "structured-data.json");
-    incrementValueAction();
-  });
 }
 
 // ---------- search ----------
@@ -749,14 +533,13 @@ function search() {
   const term = $("search-box").value.trim().toLowerCase();
   state.matches = [];
   state.cards.forEach((c) => {
-    if (c.el.hidden) return;
     const found = highlight(c.tree, term);
     if (term && found.length) setCardOpen(c, true);
     state.matches.push(...found);
   });
   state.current = state.matches.length ? 0 : -1;
   if (state.current >= 0) showCurrent();
-  else $("search-count").textContent = term ? "0 of 0" : "";
+  else $("search-count").textContent = term ? "No matches" : "";
 }
 
 function step(delta) {

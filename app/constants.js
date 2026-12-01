@@ -37,11 +37,9 @@ export const CHANGELOG = [
   {
     version: "1.1.0",
     bullets: [
-      "Checks each item against Google's rich result requirements",
-      "Shows Microdata and RDFa, not just counts them",
-      "Marks JSON-LD added by JavaScript (not in the page source)",
-      "Expand, collapse, copy or download everything at once",
-      "Alt+Shift+S opens the inspector",
+      "Each item now says if it looks good or what to fix",
+      "Microdata and RDFa are shown too",
+      "Faster when a page has no structured data",
     ],
   },
   {

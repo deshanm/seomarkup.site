@@ -116,14 +116,14 @@ function makeReport() {
   };
 }
 
-function recommend(r, node, keys, label) {
+function recommend(r, node, keys) {
   const missing = keys.filter((k) => !has(node, k));
-  if (missing.length) r.warning(`${label}: recommended ${missing.length > 1 ? "properties" : "property"} missing: ${missing.join(", ")}.`);
+  if (missing.length) r.warning(`Worth adding: ${missing.join(", ")}.`);
 }
 
-function require_(r, node, keys, label) {
+function require_(r, node, keys) {
   const missing = keys.filter((k) => !has(node, k));
-  missing.forEach((k) => r.error(`${label}: required property "${k}" is missing.`, k));
+  missing.forEach((k) => r.error(`Missing "${k}" (required by Google).`, k));
   return missing.length === 0;
 }
 
@@ -149,7 +149,7 @@ function checkOffer(r, offer, path) {
     r.error(`Offer needs "priceCurrency".`, `${path}.priceCurrency`);
     ok = false;
   }
-  if (!has(offer, "availability")) r.warning(`Offer: recommended property missing: availability.`, `${path}.availability`);
+  if (!has(offer, "availability")) r.warning(`Worth adding: availability (in stock or not).`, `${path}.availability`);
   if (has(offer, "priceValidUntil") && isIsoDate(offer.priceValidUntil)) {
     if (Date.parse(offer.priceValidUntil.slice(0, 10)) < Date.now() - 864e5) {
       r.warning(`"priceValidUntil" (${offer.priceValidUntil}) is in the past, so Google may treat this price as expired.`, `${path}.priceValidUntil`);
@@ -190,7 +190,7 @@ function checkReview(r, review, path) {
 
 const CHECKS = {
   Product(node, r) {
-    require_(r, node, ["name"], "Product");
+    require_(r, node, ["name"]);
     const offers = asArray(node.offers);
     const reviews = asArray(node.review);
     const hasRating = has(node, "aggregateRating");
@@ -202,7 +202,7 @@ const CHECKS = {
     let ratingOk = true;
     if (hasRating) ratingOk = checkAggregateRating(r, node.aggregateRating, "aggregateRating");
     reviews.forEach((rv, i) => checkReview(r, rv, `review${reviews.length > 1 ? `[${i}]` : ""}`));
-    recommend(r, node, ["image", "description", "brand"], "Product");
+    recommend(r, node, ["image", "description", "brand"]);
     if (!["sku", "gtin", "gtin8", "gtin12", "gtin13", "gtin14", "mpn"].some((k) => has(node, k))) {
       r.warning(`Product: add an identifier (sku, gtin or mpn) so Google can match the product.`);
     }
@@ -215,7 +215,7 @@ const CHECKS = {
   },
 
   Article(node, r) {
-    recommend(r, node, ["headline", "image", "datePublished", "dateModified", "author"], "Article");
+    recommend(r, node, ["headline", "image", "datePublished", "dateModified", "author"]);
     asArray(node.author).forEach((a, i) => {
       if (typeof a === "string") r.warning(`Author should be a Person or Organization object with a name, not a plain string.`, `author[${i}]`);
       else if (a && !has(a, "name")) r.warning(`Author is missing "name".`, `author[${i}]`);
@@ -241,30 +241,30 @@ const CHECKS = {
   },
 
   Event(node, r) {
-    const ok = require_(r, node, ["name", "startDate", "location"], "Event");
+    const ok = require_(r, node, ["name", "startDate", "location"]);
     asArray(node.location).forEach((loc, i) => {
       const lt = typesOf(loc);
       if (lt.includes("Place") && !has(loc, "address")) r.error(`Event location (Place) needs "address".`, `location${i ? `[${i}]` : ""}.address`);
     });
-    recommend(r, node, ["description", "endDate", "eventStatus", "image", "offers", "organizer", "performer"], "Event");
+    recommend(r, node, ["description", "endDate", "eventStatus", "image", "offers", "organizer", "performer"]);
     r.feature("Event", ok ? "eligible" : "not-eligible");
   },
 
   Recipe(node, r) {
-    const ok = require_(r, node, ["name", "image"], "Recipe");
-    recommend(r, node, ["author", "datePublished", "description", "recipeIngredient", "recipeInstructions", "totalTime", "recipeYield", "aggregateRating"], "Recipe");
+    const ok = require_(r, node, ["name", "image"]);
+    recommend(r, node, ["author", "datePublished", "description", "recipeIngredient", "recipeInstructions", "totalTime", "recipeYield", "aggregateRating"]);
     if (has(node, "aggregateRating")) checkAggregateRating(r, node.aggregateRating, "aggregateRating");
     r.feature("Recipe", ok ? "eligible" : "not-eligible");
   },
 
   LocalBusiness(node, r) {
-    const ok = require_(r, node, ["name", "address"], "LocalBusiness");
-    recommend(r, node, ["telephone", "url", "geo", "openingHoursSpecification", "image", "priceRange"], "LocalBusiness");
+    const ok = require_(r, node, ["name", "address"]);
+    recommend(r, node, ["telephone", "url", "geo", "openingHoursSpecification", "image", "priceRange"]);
     r.feature("Local business", ok ? "eligible" : "not-eligible", "Google mostly uses your Business Profile; markup helps it confirm details.");
   },
 
   Organization(node, r) {
-    recommend(r, node, ["name", "url", "logo", "sameAs"], "Organization");
+    recommend(r, node, ["name", "url", "logo", "sameAs"]);
     r.feature("Organization (logo, knowledge panel)", has(node, "name") ? "eligible" : "not-eligible");
   },
 
@@ -282,9 +282,9 @@ const CHECKS = {
     const required = ["title", "description", "datePosted", "hiringOrganization"];
     const remote = asArray(node.jobLocationType).includes("TELECOMMUTE");
     if (!remote) required.push("jobLocation");
-    const ok = require_(r, node, required, "JobPosting");
-    if (remote && !has(node, "applicantLocationRequirements")) r.warning(`Remote JobPosting: recommended property missing: applicantLocationRequirements.`);
-    recommend(r, node, ["validThrough", "baseSalary", "employmentType"], "JobPosting");
+    const ok = require_(r, node, required);
+    if (remote && !has(node, "applicantLocationRequirements")) r.warning(`Worth adding: applicantLocationRequirements (where remote applicants can live).`);
+    recommend(r, node, ["validThrough", "baseSalary", "employmentType"]);
     if (has(node, "validThrough") && isIsoDate(node.validThrough) && Date.parse(node.validThrough.slice(0, 10)) < Date.now() - 864e5) {
       r.warning(`"validThrough" is in the past; Google drops expired job postings.`, "validThrough");
     }
@@ -292,20 +292,20 @@ const CHECKS = {
   },
 
   VideoObject(node, r) {
-    const ok = require_(r, node, ["name", "thumbnailUrl", "uploadDate"], "VideoObject");
-    recommend(r, node, ["description", "duration"], "VideoObject");
+    const ok = require_(r, node, ["name", "thumbnailUrl", "uploadDate"]);
+    recommend(r, node, ["description", "duration"]);
     if (!has(node, "contentUrl") && !has(node, "embedUrl")) r.warning(`VideoObject: add "contentUrl" or "embedUrl".`);
     r.feature("Video", ok ? "eligible" : "not-eligible");
   },
 
   SoftwareApplication(node, r) {
-    let ok = require_(r, node, ["name"], "SoftwareApplication");
+    let ok = require_(r, node, ["name"]);
     const offers = asArray(node.offers);
     if (!offers.length) { r.error(`SoftwareApplication needs "offers" with a price (use 0 for free apps).`, "offers"); ok = false; }
     else if (!offers.some((o) => has(o, "price") || has(o, "lowPrice"))) { r.error(`SoftwareApplication offers need "price" (use 0 for free apps).`, "offers.price"); ok = false; }
     if (!has(node, "aggregateRating") && !has(node, "review")) { r.error(`SoftwareApplication needs "aggregateRating" or "review".`); ok = false; }
     if (has(node, "aggregateRating") && !checkAggregateRating(r, node.aggregateRating, "aggregateRating")) ok = false;
-    recommend(r, node, ["applicationCategory", "operatingSystem"], "SoftwareApplication");
+    recommend(r, node, ["applicationCategory", "operatingSystem"]);
     r.feature("Software app", ok ? "eligible" : "not-eligible");
   },
 
@@ -403,60 +403,4 @@ export function checkItem(item) {
         ? "ok"
         : "info";
   return { issues: r.issues, features: r.features, status };
-}
-
-/**
- * Checks across items: duplicates, conflicting organisations, unresolved @id.
- * @returns {Array<{level: string, message: string}>}
- */
-export function checkPage(items) {
-  const notes = [];
-  const byType = new Map();
-  const ids = new Set();
-  const refs = new Set();
-
-  const scan = (node, depth, top) => {
-    if (depth > 12 || !node || typeof node !== "object") return;
-    if (Array.isArray(node)) return node.forEach((n) => scan(n, depth + 1, false));
-    const keys = Object.keys(node);
-    if (typeof node["@id"] === "string") {
-      if (keys.length === 1 && !top) refs.add(node["@id"]);
-      else ids.add(node["@id"]);
-    }
-    Object.values(node).forEach((v) => scan(v, depth + 1, false));
-  };
-
-  items.forEach((item) => {
-    scan(item.data, 0, true);
-    typesOf(item.data).forEach((t) => {
-      if (!byType.has(t)) byType.set(t, []);
-      byType.get(t).push(item.data);
-    });
-  });
-
-  const products = byType.get("Product") || [];
-  if (products.length > 1) {
-    const names = new Set(products.map((p) => nameOf(p)));
-    if (names.size < products.length) notes.push({ level: "warning", message: `${products.length} Product items, some with the same name: check the page doesn't describe one product twice.` });
-  }
-  for (const t of ["Organization", "WebSite"]) {
-    const list = byType.get(t) || [];
-    const names = new Set(list.map((o) => nameOf(o)).filter(Boolean));
-    if (names.size > 1) notes.push({ level: "warning", message: `${list.length} ${t} items with different names (${[...names].join(", ")}). Use one, and reference it by @id.` });
-  }
-  const missing = [...refs].filter((id) => !ids.has(id));
-  if (missing.length) {
-    notes.push({ level: "info", message: `${missing.length} @id reference${missing.length > 1 ? "s" : ""} not defined on this page: ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? "…" : ""}. Fine if they're defined elsewhere.` });
-  }
-  return notes;
-}
-
-/** Ids defined by items on the page (for clickable @id references). */
-export function definedIds(items) {
-  const ids = new Map();
-  items.forEach((item, index) => {
-    const id = item.data && item.data["@id"];
-    if (typeof id === "string" && !ids.has(id)) ids.set(id, index);
-  });
-  return ids;
 }

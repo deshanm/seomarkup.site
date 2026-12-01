@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkItem, checkPage, shortType, typesOf, isIsoDate } from "../app/rules.js";
+import { checkItem, shortType, typesOf, isIsoDate } from "../app/rules.js";
 
 const ctx = "https://schema.org";
 const item = (data, extra = {}) => ({ data, context: ctx, format: "json-ld", ...extra });
@@ -66,7 +66,7 @@ test("Article has no required properties", () => {
   const r = checkItem(item({ "@type": "BlogPosting", headline: "Hi" }));
   assert.equal(messages(r, "error"), "");
   assert.equal(feature(r, "Article").status, "eligible");
-  assert.match(messages(r, "warning"), /recommended/);
+  assert.match(messages(r, "warning"), /Worth adding/);
 });
 
 test("BreadcrumbList items need position, name and item (except the last)", () => {
@@ -91,7 +91,7 @@ test("FAQ is restricted, HowTo retired, sitelinks search box retired", () => {
 
 test("LocalBusiness subtypes are checked and self-serving reviews flagged", () => {
   const r = checkItem(item({ "@type": "Restaurant", name: "R", aggregateRating: { ratingValue: 5, ratingCount: 3 } }));
-  assert.match(messages(r, "error"), /"address" is missing/);
+  assert.match(messages(r, "error"), /Missing "address"/);
   assert.match(messages(r, "warning"), /self-serving/);
   const store = checkItem(item({ "@type": "ShoeStore", name: "S", address: "x" }));
   assert.equal(feature(store, "Local business").status, "eligible");
@@ -101,16 +101,4 @@ test("non-absolute URLs and bad dates are flagged anywhere in the tree", () => {
   const r = checkItem(item({ "@type": "Event", name: "E", startDate: "next friday", location: { "@type": "Place", name: "P", address: "x" }, image: "/img.jpg" }));
   assert.match(messages(r, "warning"), /ISO 8601/);
   assert.match(messages(r, "warning"), /absolute URL/);
-});
-
-test("checkPage finds conflicting organisations and unresolved @id refs", () => {
-  const notes = checkPage([
-    item({ "@type": "Organization", "@id": "#org", name: "A" }),
-    item({ "@type": "Organization", name: "B" }),
-    item({ "@type": "WebPage", publisher: { "@id": "#org" }, author: { "@id": "#person" } }),
-  ]);
-  const text = notes.map((n) => n.message).join("\n");
-  assert.match(text, /different names/);
-  assert.match(text, /#person/);
-  assert.doesNotMatch(text, /#org\b/);
 });

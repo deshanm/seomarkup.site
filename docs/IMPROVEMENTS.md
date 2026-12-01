@@ -9,7 +9,7 @@ How to read an item:
 - **Paths:** where the evidence is.
 - **(verify):** the claim comes from memory of Google's changelog, not from a check. Confirm it against the current Google docs first.
 
-Tick items off as they land and note the PR, e.g. `- [x] ... (#12)`. Open items carry an italic note when they were partly done or skipped on purpose.
+Tick items off as they land and note the PR, e.g. `- [x] ... (#12)`. Open items carry an italic note when they were partly done or skipped on purpose. The popup is meant to stay simple (no dark theme, no extra panels), so weigh new extension features against that.
 
 ---
 
@@ -24,7 +24,7 @@ Tick items off as they land and note the PR, e.g. `- [x] ... (#12)`. Open items 
 - [x] **P1 · S** **Nested arrays and graphs aren't flattened.** Only the top-level `@graph` and plain arrays are; an array of objects that each carry `@graph` isn't. Flatten recursively. (`app/utils.js:55-62`) (#23)
 - [x] **P2 · S** **Microdata and RDFa counts run high.** They include nested items, so count only top-level ones. The RDFa selector `[typeof][vocab], [typeof]` is the same as `[typeof]`. (`app/utils.js:65-68`) (#23)
 - [x] **P2 · S** **Error banner numbering.** "Block N" counts the failed blocks, not the script's position on the page. Show the script's real position (and maybe its first characters) so users can find it. (`app/utils.js:46-53`, `app/popup.js:312-316`) (#23)
-- [x] **P2 · S** **Empty `ld+json` scripts are skipped silently.** Report them as a warning. (`app/utils.js:48`) (#23)
+- [ ] **P2 · S** **Empty `ld+json` scripts are skipped silently.** Report them as a warning. (`app/utils.js:48`) _Removed in #23 to keep the popup simple (an empty script does nothing)._
 - [x] **P2 · S** **Search is slow and resets the view.** It rebuilds every tree on each keystroke, and clearing it collapses accordions the user had opened. Search the existing DOM, and restore the open/closed state on clear. (`app/popup.js:492-527`) (#23)
 - [x] **P2 · S** **Restricted pages give a raw error.** Chrome Web Store, `file://` and PDF pages show the raw `chrome.runtime.lastError` text. Map the common errors to plain words. (`app/popup.js:108-111`) (#23)
 - [ ] **P2 · S** **Frames are ignored.** JSON-LD inside iframes isn't read. Decide whether that's wanted; if so, use `allFrames: true` and group results by frame. (`app/popup.js:102-106`) _Not done: cross-origin frames need host permissions; decide first._
@@ -46,26 +46,26 @@ Tick items off as they land and note the PR, e.g. `- [x] ... (#12)`. Open items 
 - [x] **P1 · L** **Check each schema against Google's rich-result rules.** Show required properties missing (error), recommended missing (warning), and an "eligible for: Product snippet / Review stars / …" badge. Today the popup only displays JSON; this would make it a real tool. Share the rules with the website (see section 7). (#23)
 - [x] **P1 · M** **Flag types Google no longer shows** (FAQ outside gov/health, HowTo, sitelinks search box) as "valid schema, no rich result", so users don't chase dead features. (#23)
 - [x] **P2 · M** **Check values, not just presence:** ISO 8601 dates, ISO 4217 currency, `price` as a number, absolute URLs for `url`/`image`, `priceValidUntil` in the past, an image URL that 404s (needs fetch permission, optional). _Done except checking that image URLs load (needs fetch permission)._
-- [x] **P2 · M** **Detect duplicates and conflicts:** two `Product` blocks, an Organization repeated with different names, `@id` references with no match. (#23)
+- [ ] **P2 · M** **Detect duplicates and conflicts:** two `Product` blocks, an Organization repeated with different names, `@id` references with no match. _Built, then removed in #23 to keep the popup simple._
 
 ### Seeing more of the page
 - [x] **P1 · M** **Show Microdata and RDFa**, converted to the same tree, instead of only counting them. (#23)
-- [x] **P2 · M** **Raw HTML vs rendered page.** Fetch `location.href` from the content script and compare its JSON-LD with the live DOM's. Mark each block "in source" or "added by JavaScript" (GTM and client-side injected markup are a common source of Google surprises). (#23)
-- [x] **P2 · M** **Resolve `@id` references.** Make an `@id` reference clickable so it jumps to its node, or show a small graph view of how the entities connect. (#23)
+- [ ] **P2 · M** **Raw HTML vs rendered page.** Fetch `location.href` from the content script and compare its JSON-LD with the live DOM's. Mark each block "in source" or "added by JavaScript" (GTM and client-side injected markup are a common source of Google surprises). _Built, then removed in #23 to keep the popup simple._
+- [ ] **P2 · M** **Resolve `@id` references.** Make an `@id` reference clickable so it jumps to its node, or show a small graph view of how the entities connect. _Built, then removed in #23 to keep the popup simple._
 - [ ] **P2 · M** **Rich result preview in the popup.** For Product, Recipe, Article, Event and so on, show the summary card Google would draw (name, price, rating, image) above the raw tree. _Partly: each card shows a one-line summary (name · price · rating); no visual card yet._
-- [x] **P2 · M** **Page SEO basics tab:** title, meta description with lengths, canonical, robots, hreflang, Open Graph and Twitter tags. Common in competing extensions; keep it optional so the popup stays focused. (#23)
-- [ ] **P2 · S** **Show where each block came from**: script index, inline vs injected, and the first characters of the tag. _Partly: cards are tagged "Added by JS" and errors name the script number; no snippet of the tag yet._
+- [ ] **P2 · M** **Page SEO basics tab:** title, meta description with lengths, canonical, robots, hreflang, Open Graph and Twitter tags. Common in competing extensions; keep it optional so the popup stays focused. _Built, then removed in #23 to keep the popup simple._
+- [ ] **P2 · S** **Show where each block came from**: script index, inline vs injected, and the first characters of the tag. _Removed in #23 to keep the popup simple; errors still name the script number._
 
 ### Workflow
 - [x] **P1 · S** **Open the first accordion by default** when there's only one schema (or always the first), so users see data without a click. (#23)
-- [x] **P2 · S** **Expand all / collapse all**, plus **Copy all** and **Download all** (one file with every block). (#23)
+- [ ] **P2 · S** **Expand all / collapse all**, plus **Copy all** and **Download all** (one file with every block). _Built, then removed in #23 to keep the popup simple._
 - [ ] **P2 · M** **"Open in the website's Rich Result Preview"**, with the JSON passed in the URL hash (compressed). This links the extension to the website's tools. _Not done: the preview page would need to read the hash._
 - [ ] **P2 · M** **"Edit and re-test":** open a block in an editor (popup or website), change it, re-validate, then copy. _Not done._
 - [ ] **P2 · M** **Side panel mode** (`chrome.sidePanel`), so the inspector stays open while the user clicks through pages. _Not done._
 - [ ] **P2 · M** **Toolbar badge** showing the schema count per tab. It needs a content script on every page and broader host permissions, which hurts the "minimal permissions" selling point; decide before building. _Not done: needs broader permissions; decide first._
 - [x] **P2 · S** **Keyboard shortcut** to open the popup (`commands` in the manifest). (#23)
-- [ ] **P2 · S** **Filter by type** (chips for Product, BreadcrumbList, …), and a choice to search keys, values or both. _Partly: type chips added; no keys/values-only search switch._
-- [x] **P2 · S** **Dark mode** following `prefers-color-scheme`. (#23)
+- [ ] **P2 · S** **Filter by type** (chips for Product, BreadcrumbList, …), and a choice to search keys, values or both. _Built, then removed in #23 to keep the popup simple._
+- [ ] **P2 · S** **Dark mode** following `prefers-color-scheme`. _Built, then removed in #23: the owner doesn't want a dark theme._
 - [x] **P2 · S** **Store prompt state in `chrome.storage.local`** (or `.sync`, which follows the user across devices) instead of `localStorage`. (`app/popup.js:33-49`) (#23)
 - [ ] **P2 · M** **Firefox and Edge builds.** MV3 is mostly compatible; Edge is a straight re-publish. _Not done._
 - [ ] **P2 · M** **Localisation** with `_locales` (German, Spanish, Portuguese, Japanese are big SEO markets). _Not done._

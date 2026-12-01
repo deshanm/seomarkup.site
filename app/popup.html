@@ -31,21 +31,12 @@
     <main>
         <div class="fixed-search-container" hidden>
             <div class="search-row">
-                <input type="text" id="search-box" placeholder="Search keys and values…" aria-label="Search keys and values">
+                <input type="text" id="search-box" placeholder="Search…" aria-label="Search the structured data">
                 <div class="search-tools">
                     <span id="search-count" aria-live="polite"></span>
                     <button id="previous" type="button" title="Previous match" aria-label="Previous match"><img src="icons/arrow-up.svg" alt="" width="10" /></button>
                     <button id="next" type="button" title="Next match" aria-label="Next match"><img src="icons/arrow-down.svg" alt="" width="10" /></button>
                     <button id="clear" type="button" title="Clear search" aria-label="Clear search">✕</button>
-                </div>
-            </div>
-            <div class="toolbar">
-                <div id="type-filters" class="type-filters" role="group" aria-label="Filter by type"></div>
-                <div class="bulk-actions">
-                    <button type="button" id="expand-all">Expand all</button>
-                    <button type="button" id="collapse-all">Collapse all</button>
-                    <button type="button" id="copy-all">Copy all</button>
-                    <button type="button" id="download-all">Download all</button>
                 </div>
             </div>
         </div>
@@ -54,18 +45,9 @@
         <div id="json-content" hidden></div>
         <div id="no-data-content" hidden>
             <h2>No structured data found on this page</h2>
-            <p>There's no JSON-LD, Microdata or RDFa here. Structured data doesn't change rankings, but it makes a page
-                eligible for rich results (prices, stars, breadcrumbs, events) and helps search engines and AI tools
-                understand it.</p>
-            <ul class="empty-links">
-                <li><a id="generator-link" href="https://www.seomarkup.site/schema-generator" target="_blank" rel="noopener">Generate markup for this page</a></li>
-                <li><a id="learn-link" href="https://www.seomarkup.site/schema-cheat-sheet" target="_blank" rel="noopener">See which types Google uses</a></li>
-            </ul>
+            <p>Structured data helps Google show extras like prices, stars and breadcrumbs for a page.</p>
+            <p><a id="generator-link" href="https://www.seomarkup.site/schema-generator/" target="_blank" rel="noopener">Create some with our free generator</a></p>
         </div>
-        <details id="page-basics" class="page-basics" hidden>
-            <summary>Page basics</summary>
-            <dl id="page-basics-list"></dl>
-        </details>
     </main>
 
     <footer>

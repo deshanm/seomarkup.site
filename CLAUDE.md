@@ -61,7 +61,11 @@ CI (`.github/workflows/ci.yml`) runs the extension tests and lint, the website c
 
 Entry point is `popup.html` → `popup.js`. `extractPage()` in `extract.js` is injected into the active tab via `chrome.scripting.executeScript` when the popup opens (it must stay self-contained: no imports). There is no background script.
 
-Key files: `popup.js` (orchestration and UI), `extract.js` (JSON-LD, Microdata, RDFa, page basics, source-vs-rendered check), `rules.js` (Google rich-result checks, pure), `tree.js` (JSON tree; builds DOM with `textContent` only, never `innerHTML` with page data), `utils.js` (popup helpers), `constants.js` (icons, URLs, changelog).
+Key files: `popup.js` (orchestration and UI), `extract.js` (JSON-LD, Microdata, RDFa), `rules.js` (Google rich-result checks, pure), `tree.js` (JSON tree; builds DOM with `textContent` only, never `innerHTML` with page data), `utils.js` (popup helpers), `constants.js` (icons, URLs, changelog).
+
+## Extension UI principles
+
+The owner wants the popup simple and easy: no dark theme, no settings, no extra panels or toolbars. Each card shows the type, a plain status (Looks good / N tips / N to fix), the issues and the data. Prefer removing a feature over adding a control.
 
 ## Design system (website)
 

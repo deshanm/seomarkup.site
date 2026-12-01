@@ -37,7 +37,6 @@ before(async () => {
   globalThis.document = dom.window.document;
   globalThis.location = dom.window.location;
   globalThis.DOMParser = dom.window.DOMParser;
-  globalThis.fetch = async () => ({ ok: true, text: async () => PAGE });
   ({ extractPage } = await import("../app/extract.js"));
   ({ renderTree, highlight } = await import("../app/tree.js"));
 });
@@ -47,7 +46,6 @@ test("extractPage flattens @graph and keeps its @context", async () => {
   const org = out.items.find((i) => i.data["@type"] === "Organization");
   assert.equal(org.context, "https://schema.org");
   assert.equal(org.block, 1);
-  assert.equal(org.inSource, true);
 });
 
 test("extractPage reports bare numbers as an error instead of hiding them", async () => {
@@ -59,12 +57,9 @@ test("extractPage reports bare numbers as an error instead of hiding them", asyn
   assert.ok(out.errors.some((e) => e.block === 3 && !e.repaired));
 });
 
-test("extractPage warns about empty scripts and marks injected JSON-LD", async () => {
+test("extractPage reads JSON-LD added after load", async () => {
   const out = await extractPage();
-  assert.ok(out.warnings.some((w) => w.block === 4));
-  const injected = out.items.find((i) => i.data.name === "Added later");
-  assert.equal(injected.inSource, false);
-  assert.equal(out.sourceChecked, true);
+  assert.ok(out.items.some((i) => i.data.name === "Added later"));
 });
 
 test("extractPage converts Microdata and RDFa", async () => {
@@ -76,14 +71,6 @@ test("extractPage converts Microdata and RDFa", async () => {
   const rdfa = out.items.find((i) => i.format === "rdfa");
   assert.equal(rdfa.data.name, "Ada");
   assert.equal(rdfa.context, "https://schema.org/");
-});
-
-test("extractPage reads page basics", async () => {
-  const { page } = await extractPage();
-  assert.equal(page.title, "Test page");
-  assert.equal(page.description, "A page");
-  assert.equal(page.canonical, "https://example.com/p");
-  assert.equal(page.lang, "en");
 });
 
 test("renderTree never turns page data into HTML", () => {

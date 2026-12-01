@@ -1,9 +1,7 @@
 // Runs inside the inspected tab via chrome.scripting.executeScript.
 // It must stay self-contained: no imports, no references to module scope.
 // Returns a plain, structured-cloneable object.
-export async function extractPage() {
-  const SOURCE_TIMEOUT_MS = 2500;
-
+export function extractPage() {
   // Fields Google expects as strings. A leading zero (GTIN "0123…") makes the
   // number invalid JSON, so some sites ship it bare; we quote it to show the
   // data, but report the block as broken because Google can't parse it either.
@@ -118,38 +116,15 @@ export async function extractPage() {
     return obj;
   }
 
-  // ---------- Source HTML (what a crawler gets before JavaScript runs) ----------
-  async function sourceBlocks() {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
-      const res = await fetch(location.href, { credentials: "include", signal: controller.signal });
-      clearTimeout(timer);
-      if (!res.ok) return null;
-      const html = await res.text();
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      return Array.from(doc.querySelectorAll('script[type="application/ld+json"]')).map((s) =>
-        normalise(s.textContent || "")
-      );
-    } catch {
-      return null;
-    }
-  }
-
   // ---------- JSON-LD ----------
   const items = [];
   const errors = [];
-  const warnings = [];
   const scripts = Array.from(document.querySelectorAll('script[type="application/ld+json"]'));
-  const source = scripts.length ? await sourceBlocks() : null;
 
   scripts.forEach((script, i) => {
     const block = i + 1;
     const text = script.textContent || "";
-    if (!text.trim()) {
-      warnings.push({ block, message: "This JSON-LD script is empty." });
-      return;
-    }
+    if (!text.trim()) return;
     let parsed;
     let repaired = false;
     try {
@@ -171,16 +146,15 @@ export async function extractPage() {
       errors.push({
         block,
         message:
-          "Invalid JSON: a number field (like gtin, sku or telephone) is not quoted, so Google can't read this block. It's shown below with the value quoted; quote it on the page too.",
+          "A number like a GTIN or SKU isn't in quotes, so Google can't read this block. Put the value in quotes.",
         snippet: text.length > 500 ? text.slice(0, 500) + "…" : text,
         repaired: true,
       });
     }
-    const inSource = source ? source.includes(normalise(text)) : null;
     const found = [];
     collect(parsed, undefined, found);
     found.forEach((item) =>
-      items.push({ ...item, format: "json-ld", block, inSource, repaired })
+      items.push({ ...item, format: "json-ld", block, repaired })
     );
   });
 
@@ -193,27 +167,8 @@ export async function extractPage() {
     return { data: rdfaItem(el), context: vocab, format: "rdfa" };
   });
 
-  // ---------- Page basics ----------
-  const meta = (selector) => document.querySelector(selector)?.getAttribute("content") ?? null;
-  const page = {
-    url: location.href,
-    title: document.title || null,
-    description: meta('meta[name="description" i]'),
-    canonical: document.querySelector('link[rel="canonical" i]')?.href ?? null,
-    robots: meta('meta[name="robots" i]'),
-    lang: document.documentElement.getAttribute("lang"),
-    hreflangCount: document.querySelectorAll('link[rel="alternate" i][hreflang]').length,
-    ogTitle: meta('meta[property="og:title" i]'),
-    ogDescription: meta('meta[property="og:description" i]'),
-    ogImage: meta('meta[property="og:image" i]'),
-    twitterCard: meta('meta[name="twitter:card" i]'),
-  };
-
   return {
     items: [...items, ...microdata, ...rdfa],
     errors,
-    warnings,
-    sourceChecked: source !== null,
-    page,
   };
 }

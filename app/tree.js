@@ -3,19 +3,15 @@
 
 const SAFE_URL = /^https?:\/\//i;
 
-/**
- * @param {any} value
- * @param {{ idTargets?: Map<string, number>, onIdClick?: (index: number) => void }} [options]
- * @returns {HTMLElement}
- */
-export function renderTree(value, options = {}) {
+/** @returns {HTMLElement} */
+export function renderTree(value) {
   const root = document.createElement("div");
   root.className = "tree";
-  root.appendChild(renderValue(value, null, true, options));
+  root.appendChild(renderValue(value, null, true));
   return root;
 }
 
-function renderValue(value, key, isLast, options) {
+function renderValue(value, key, isLast) {
   const isComplex = value !== null && typeof value === "object";
   const line = document.createElement("div");
   line.className = "tree-node";
@@ -49,7 +45,7 @@ function renderValue(value, key, isLast, options) {
     const children = document.createElement("div");
     children.className = "tree-children";
     entries.forEach(([k, v], i) =>
-      children.appendChild(renderValue(v, isArray ? null : k, i === entries.length - 1, options))
+      children.appendChild(renderValue(v, isArray ? null : k, i === entries.length - 1))
     );
     line.appendChild(children);
 
@@ -70,7 +66,7 @@ function renderValue(value, key, isLast, options) {
   spacer.className = "tree-spacer";
   row.appendChild(spacer);
   if (key !== null) appendKey(row, key);
-  row.appendChild(renderScalar(value, key, options));
+  row.appendChild(renderScalar(value));
   if (!isLast) {
     const comma = document.createElement("span");
     comma.className = "tree-punct";
@@ -92,19 +88,12 @@ function appendKey(row, key) {
   row.appendChild(colon);
 }
 
-function renderScalar(value, key, options) {
+function renderScalar(value) {
   const type = value === null ? "null" : typeof value;
   const text = type === "string" ? `"${value}"` : String(value);
   let el;
 
-  if (key === "@id" && type === "string" && options.idTargets?.has(value) && options.onIdClick) {
-    el = document.createElement("button");
-    el.type = "button";
-    el.className = "tree-idref";
-    el.title = "Go to the item with this @id";
-    const target = options.idTargets.get(value);
-    el.addEventListener("click", () => options.onIdClick(target));
-  } else if (type === "string" && SAFE_URL.test(value) && !/\s/.test(value)) {
+  if (type === "string" && SAFE_URL.test(value) && !/\s/.test(value)) {
     el = document.createElement("a");
     el.href = value;
     el.target = "_blank";
@@ -122,13 +111,6 @@ function setOpen(line, open) {
   line.classList.toggle("is-collapsed", !open);
   const toggle = line.querySelector(":scope > .tree-row > .tree-toggle");
   if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
-}
-
-/** Expands or collapses every complex node under root. */
-export function setAllOpen(root, open) {
-  root.querySelectorAll(".tree-node").forEach((line) => {
-    if (line.querySelector(":scope > .tree-children")) setOpen(line, open);
-  });
 }
 
 /**
