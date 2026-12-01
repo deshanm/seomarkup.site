@@ -1,6 +1,7 @@
 ---
 import ToolLayout from '../layouts/ToolLayout.astro';
 import RichResultPreview from '../components/tools/RichResultPreview';
+import { storeUrl } from '../lib/extension-meta';
 ---
 
 <ToolLayout
@@ -11,8 +12,8 @@ import RichResultPreview from '../components/tools/RichResultPreview';
   <div class="mb-8">
     <h1 class="text-4xl font-bold text-black mb-3">Rich Result Preview</h1>
     <p class="text-xl text-gray-600 max-w-2xl">
-      Paste JSON-LD below to see a faithful mock of how it might appear as a rich result in Google Search.
-      Supported types: <strong>Product, FAQ, Recipe, Article, Event, LocalBusiness</strong>.
+      Paste JSON-LD (or the whole <code class="text-base bg-gray-100 px-1 rounded">&lt;script&gt;</code> tag) below to see a mock of how it might appear as a rich result in Google Search.
+      Supported types: <strong>Product, Recipe, Article, Event, LocalBusiness</strong> (and its subtypes), plus FAQ, which Google now shows only for government and health sites.
     </p>
   </div>
 
@@ -32,7 +33,7 @@ import RichResultPreview from '../components/tools/RichResultPreview';
     </div>
     <div class="mt-6 text-sm text-gray-500">
       Need to generate JSON-LD first? Use the <a href="/schema-generator/" class="underline">Schema Generator</a>.
-      Want to inspect a live page? Use the <a href="https://chromewebstore.google.com/detail/structured-data-schema-in/gaclifbkjcockpefkcjpgggmeolckind" target="_blank" rel="noopener" class="underline">SEOMarkup Chrome Extension</a>.
+      Want to inspect a live page? Use the <a href={storeUrl('rich-result-preview')} data-cta="tool-footer" target="_blank" rel="noopener" class="underline">SEOMarkup Chrome Extension</a>.
     </div>
   </div>
 </ToolLayout>

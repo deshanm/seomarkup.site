@@ -10,10 +10,6 @@ export const codeSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" view
   <path stroke-linecap="round" stroke-linejoin="round" d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z" />
 </svg>`;
 
-export const chevronSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-  <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-</svg>`;
-
 export const externalLinkSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
   <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
 </svg>`;
@@ -22,16 +18,30 @@ export const starSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 
   <path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006Z" clip-rule="evenodd" />
 </svg>`;
 
-export const WEB_STORE_REVIEW_URL =
-  "https://chromewebstore.google.com/detail/seomarkup-structured-data/gaclifbkjcockpefkcjpgggmeolckind/reviews?utm_source=extension&utm_medium=rate_prompt";
+export const SITE_URL = "https://www.seomarkup.site";
+export const STORE_URL =
+  "https://chromewebstore.google.com/detail/seomarkup-structured-data/gaclifbkjcockpefkcjpgggmeolckind";
 
-export const WEB_STORE_REVIEW_URL_FOOTER =
-  "https://chromewebstore.google.com/detail/seomarkup-structured-data/gaclifbkjcockpefkcjpgggmeolckind/reviews?utm_source=extension&utm_medium=footer_rate";
+/** Adds extension UTMs to a seomarkup.site or store URL, keeping any #hash last. */
+export function withUtm(url, medium) {
+  const [base, hash] = url.split("#");
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}utm_source=extension&utm_medium=${medium}${hash ? `#${hash}` : ""}`;
+}
 
 export const RATING_PROMPT_THRESHOLD = 5;
 export const SNOOZE_DAYS = 14;
 
+// Keep in step with manifest.json "version" (a test checks this).
 export const CHANGELOG = [
+  {
+    version: "1.1.0",
+    bullets: [
+      "Each item now says if it looks good or what to fix",
+      "Microdata and RDFa are shown too",
+      "Faster when a page has no structured data",
+    ],
+  },
   {
     version: "1.0.8",
     bullets: [

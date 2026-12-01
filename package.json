@@ -1,0 +1,17 @@
+{
+  "name": "seomarkup-extension-tooling",
+  "private": true,
+  "type": "module",
+  "description": "Tests and lint for the Chrome extension in app/. The extension itself has no build step.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "lint": "eslint app tests scripts",
+    "zip": "node scripts/zip-extension.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "jsdom": "^31.0.1"
+  }
+}

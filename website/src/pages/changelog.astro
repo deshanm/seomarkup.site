@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { EXTENSION_VERSION, GITHUB_URL, SITE_URL, storeUrl } from '../lib/extension-meta';
+
+// Single source: the extension's own changelog (newest first), also shown in its popup.
+import { CHANGELOG } from '../../../app/constants.js';
+const releases: { version: string; bullets: string[] }[] = CHANGELOG;
+
+// A version newer than the one in the manifest has not shipped yet.
+const cmp = (a: string, b: string) => {
+  const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  return 0;
+};
+const withStatus = releases.map(r => ({ ...r, upcoming: cmp(r.version, EXTENSION_VERSION) > 0 }));
+
+const breadcrumb = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
+    { "@type": "ListItem", "position": 2, "name": "Changelog", "item": `${SITE_URL}/changelog/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="Changelog — SEOMarkup Chrome Extension"
+  description="What changed in each version of the SEOMarkup Chrome extension for inspecting JSON-LD structured data."
+  jsonLd={breadcrumb}
+>
+  <section class="bg-white border-b border-gray-100 pt-14 pb-16 sm:pt-20 sm:pb-20">
+    <div class="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8">
+      <p class="text-[11px] font-mono uppercase tracking-[0.15em] text-gray-500 mb-3">Changelog</p>
+      <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-black tracking-tight text-balance leading-[1.1] mb-4">What's new in SEOMarkup</h1>
+      <p class="text-base sm:text-lg text-gray-600 leading-[1.6]">
+        The current version on the Chrome Web Store is <strong class="text-black">v{EXTENSION_VERSION}</strong>.
+        Every change is also in the <a href={`${GITHUB_URL}/commits/main`} target="_blank" rel="noopener" class="text-black underline underline-offset-4">commit history on GitHub</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="bg-gray-50 py-14 sm:py-20">
+    <div class="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8">
+      <ol class="space-y-6">
+        {withStatus.map(r => (
+          <li id={`v${r.version}`} class="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8">
+            <div class="flex flex-wrap items-baseline gap-3 mb-4">
+              <h2 class="text-xl font-bold text-black tracking-tight font-mono">v{r.version}</h2>
+              {r.upcoming
+                ? <span class="text-[11px] font-semibold uppercase tracking-[0.1em] px-2 py-0.5 rounded-full bg-black text-white">Coming next</span>
+                : r.version === EXTENSION_VERSION
+                  ? <span class="text-[11px] font-semibold uppercase tracking-[0.1em] px-2 py-0.5 rounded-full bg-yellow-400 text-black">Current</span>
+                  : null}
+            </div>
+            <ul class="space-y-2 text-[15px] text-gray-700 leading-[1.55] list-disc pl-5">
+              {r.bullets.map(b => <li>{b}</li>)}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      <p class="mt-10 text-sm text-gray-600">
+        Not installed yet? <a href={storeUrl('changelog')} data-cta="changelog" target="_blank" rel="noopener" class="text-black font-semibold underline underline-offset-4 decoration-yellow-400 decoration-2">Add SEOMarkup to Chrome</a>. It's free and open source.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

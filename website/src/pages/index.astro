@@ -1,17 +1,25 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { CHROME_STORE_URL, EXTENSION_VERSION, SITE_URL } from '../lib/extension-meta';
+import { CHROME_STORE_URL, EXTENSION_VERSION, GITHUB_URL, SITE_URL, STORE_STATS, storeUrl } from '../lib/extension-meta';
+
+// One list feeds both the visible FAQ and the FAQPage markup, so they always match.
+const faqs = [
+  { q: "What is JSON-LD structured data?", a: "JSON-LD is a script block embedded in web pages that tells search engines what the content is: a product, an article, a business. Google uses it to understand the page and, for some types, to show rich results such as star ratings, prices and recipe cards. SEOMarkup makes all of it visible in one click." },
+  { q: "How do I see structured data on a website?", a: 'Install SEOMarkup, then click its icon on any page. It reads every <script type="application/ld+json"> block and renders them as an interactive tree — no DevTools, no source view.' },
+  { q: "Is SEOMarkup completely free?", a: "Yes. No freemium tier, no trial, no credit card. It's open source under the MIT licence — inspect the code on GitHub." },
+  { q: "Does SEOMarkup track what websites I visit?", a: "No. The extension uses only the activeTab permission, which reads the current page when you open the popup. It makes zero network requests. Your browsing data never leaves your browser." },
+  { q: "What's the difference between JSON-LD, Microdata, and RDFa?", a: "All three embed structured data in web pages. JSON-LD lives in a <script> tag and is Google's recommended format. Microdata and RDFa live inline in HTML attributes. SEOMarkup renders JSON-LD in full; it detects and labels Microdata and RDFa when present." },
+  { q: "Does structured data improve Google rankings?", a: "Not directly. It makes your pages eligible for rich results — star ratings, product prices, event dates — which can get higher click-through rates. Read the full breakdown in the resources section." },
+];
 
 const faqSchema = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "mainEntity": [
-    { "@type": "Question", "name": "What is JSON-LD structured data?", "acceptedAnswer": { "@type": "Answer", "text": "JSON-LD is a script block embedded in web pages that tells search engines what the content is: a product, an article, a business. Google uses it to generate rich results in SERPs. SEOMarkup reveals all of it in one click." } },
-    { "@type": "Question", "name": "How do I see structured data on a website?", "acceptedAnswer": { "@type": "Answer", "text": "Install SEOMarkup, then click its icon on any page. It instantly reads all JSON-LD blocks and displays them as an interactive tree (no DevTools, no source code)." } },
-    { "@type": "Question", "name": "Is SEOMarkup free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. No freemium, no trial, no credit card. Free forever. It's open source under the MIT licence." } },
-    { "@type": "Question", "name": "Does SEOMarkup track what websites I visit?", "acceptedAnswer": { "@type": "Answer", "text": "No. The extension uses only the activeTab permission and makes zero network requests. Your browsing data never leaves your browser." } },
-    { "@type": "Question", "name": "Does adding structured data improve Google rankings?", "acceptedAnswer": { "@type": "Answer", "text": "Not directly, but it makes your pages eligible for rich results which typically get higher click-through rates. Read our full breakdown in the resources section." } }
-  ]
+  "mainEntity": faqs.map(f => ({
+    "@type": "Question",
+    "name": f.q,
+    "acceptedAnswer": { "@type": "Answer", "text": f.a },
+  })),
 };
 
 const softwareSchema = {
@@ -24,8 +32,17 @@ const softwareSchema = {
   "downloadUrl": CHROME_STORE_URL,
   "description": "Free Chrome extension that instantly reveals all JSON-LD structured data on any webpage.",
   "softwareVersion": EXTENSION_VERSION,
-  "datePublished": "2024-01-01",
   "author": { "@type": "Person", "name": "Deshan M" },
+  "license": "https://opensource.org/licenses/MIT",
+  "codeRepository": GITHUB_URL,
+  // Matches the rating shown in the hero trust line (Chrome Web Store figures).
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": STORE_STATS.rating.toFixed(1),
+    "ratingCount": STORE_STATS.ratingCount,
+    "bestRating": "5",
+    "worstRating": "1"
+  },
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "screenshot": `${SITE_URL}/screenshot.png`
 };
@@ -120,7 +137,7 @@ function pillSvg(label: string): string {
         </p>
 
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 mb-8 sm:mb-10">
-          <a href={CHROME_STORE_URL} target="_blank" rel="noopener"
+          <a href={storeUrl('hero')} data-cta="hero" target="_blank" rel="noopener"
             class="inline-flex items-center justify-center gap-2.5 bg-black hover:bg-gray-800 text-white text-[15px] sm:text-base font-semibold py-3.5 px-6 rounded-lg shadow-sm hover:shadow-md no-underline w-full sm:w-auto transition-[transform,background-color,box-shadow] duration-200 ease-out-strong active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 focus:outline-none">
             <span class="flex-shrink-0 inline-flex items-center justify-center bg-white rounded-[3px] w-[22px] h-[22px]">
               <svg class="w-3.5 h-3.5" viewBox="0 0 48 48" aria-hidden="true">
@@ -143,25 +160,28 @@ function pillSvg(label: string): string {
           </button>
         </div>
 
-        <!-- Trust line -->
+        <!-- Trust line (figures from the Chrome Web Store listing, see STORE_STATS) -->
         <div class="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-2 text-sm">
+          <a href={storeUrl('hero-rating')} data-cta="hero-rating" target="_blank" rel="noopener" class="inline-flex items-baseline gap-1.5 no-underline hover:underline underline-offset-4">
+            <span class="font-bold text-black tabular-nums">{STORE_STATS.rating.toFixed(1)}</span>
+            <span class="text-black" aria-hidden="true">★</span>
+            <span class="text-gray-600">from {STORE_STATS.ratingCount} ratings</span>
+          </a>
+          <span class="text-gray-300 select-none" aria-hidden="true">·</span>
           <div class="inline-flex items-baseline gap-1.5">
-            <span class="font-bold text-black tabular-nums">3,000+</span>
-            <span class="text-gray-500">installs</span>
+            <span class="font-bold text-black tabular-nums">{STORE_STATS.usersLabel}</span>
+            <span class="text-gray-600">users</span>
           </div>
+          <span class="text-gray-300 select-none" aria-hidden="true">·</span>
+          <a href={GITHUB_URL} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-gray-600 hover:text-black no-underline">
+            Open source
+          </a>
           <span class="text-gray-300 select-none" aria-hidden="true">·</span>
           <div class="inline-flex items-center gap-1.5 text-gray-600">
             <svg class="w-4 h-4 text-green-600 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.58l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd"/>
             </svg>
             Zero tracking
-          </div>
-          <span class="text-gray-300 select-none" aria-hidden="true">·</span>
-          <div class="inline-flex items-center gap-1.5 text-gray-600">
-            <svg class="w-4 h-4 text-green-600 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.58l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd"/>
-            </svg>
-            No account
           </div>
         </div>
       </div>
@@ -189,7 +209,7 @@ function pillSvg(label: string): string {
             <!-- Cat as the extension toolbar icon, lit up because it found schemas -->
             <div class="relative flex-shrink-0 ml-0.5">
               <span class="absolute inset-0 rounded-md bg-yellow-300 blur-md opacity-70 animate-pulse" aria-hidden="true"></span>
-              <img src="/logo.png" alt="SEOMarkup extension icon" class="relative w-7 h-7 block" />
+              <span class="relative w-7 h-7 rounded-md bg-black text-yellow-300 font-mono text-[11px] font-bold flex items-center justify-center" role="img" aria-label="SEOMarkup extension icon">{'{ }'}</span>
               <span class="absolute -top-1.5 -right-1.5 bg-black text-yellow-300 text-[10px] font-mono font-bold leading-none px-1.5 py-1 rounded">7</span>
             </div>
           </div>
@@ -203,7 +223,8 @@ function pillSvg(label: string): string {
             <img
               src="/screenshot.png"
               alt="SEOMarkup popup showing 7 JSON-LD schemas detected on the current page"
-              class="w-full block"
+              width="900" height="601"
+              class="w-full h-auto block"
             />
             <div class="absolute inset-0 bg-black/0 group-hover:bg-black/55 transition-colors duration-300 flex items-center justify-center">
               <div class="opacity-0 group-hover:opacity-100 scale-75 group-hover:scale-100 transition-all duration-300 w-14 h-14 rounded-full bg-yellow-400 flex items-center justify-center shadow-xl">
@@ -312,31 +333,31 @@ function pillSvg(label: string): string {
     <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
       <div>
         <div class="flex items-baseline gap-3 mb-3">
-          <span class="font-mono text-sm font-semibold text-yellow-600 tabular-nums">01</span>
+          <span class="font-mono text-sm font-semibold text-black tabular-nums">01</span>
           <h3 class="font-semibold text-black text-[17px] tracking-tight">Install from Chrome Web Store</h3>
         </div>
         <p class="text-[15px] text-gray-600 leading-[1.55] mb-5">One click, no signup. Works on Chrome and any Chromium-based browser.</p>
-        <img src="/step-1.png" alt="Installing SEOMarkup from the Chrome Web Store" class="w-full rounded-xl border border-gray-200 object-cover" style="height:200px" loading="lazy" />
+        <img src="/step-1.png" alt="Installing SEOMarkup from the Chrome Web Store" width="600" height="400" class="w-full rounded-xl border border-gray-200 object-cover" style="height:200px" loading="lazy" />
       </div>
       <div>
         <div class="flex items-baseline gap-3 mb-3">
-          <span class="font-mono text-sm font-semibold text-yellow-600 tabular-nums">02</span>
+          <span class="font-mono text-sm font-semibold text-black tabular-nums">02</span>
           <h3 class="font-semibold text-black text-[17px] tracking-tight">Open any webpage</h3>
         </div>
         <p class="text-[15px] text-gray-600 leading-[1.55] mb-5">Your site, a competitor's, any URL. SEOMarkup runs on every <code class="text-[0.85em] font-mono px-1 py-0.5 bg-gray-100 rounded">http(s)://</code> page.</p>
-        <img src="/step-2.png" alt="Navigating to a website to analyse" class="w-full rounded-xl border border-gray-200 object-cover" style="height:200px" loading="lazy" />
+        <img src="/step-2.png" alt="Navigating to a website to analyse" width="600" height="400" class="w-full rounded-xl border border-gray-200 object-cover" style="height:200px" loading="lazy" />
       </div>
       <div>
         <div class="flex items-baseline gap-3 mb-3">
-          <span class="font-mono text-sm font-semibold text-yellow-600 tabular-nums">03</span>
+          <span class="font-mono text-sm font-semibold text-black tabular-nums">03</span>
           <h3 class="font-semibold text-black text-[17px] tracking-tight">Click the extension icon</h3>
         </div>
         <p class="text-[15px] text-gray-600 leading-[1.55] mb-5">Every JSON-LD block renders instantly as an interactive tree — searchable, copyable, validateable.</p>
-        <img src="/step-3.png" alt="SEOMarkup showing structured data" class="w-full rounded-xl border border-gray-200 object-cover" style="height:200px" loading="lazy" />
+        <img src="/step-3.png" alt="SEOMarkup showing structured data" width="680" height="515" class="w-full rounded-xl border border-gray-200 object-cover" style="height:200px" loading="lazy" />
       </div>
     </div>
     <div class="mt-14 sm:mt-16">
-      <a href={CHROME_STORE_URL} target="_blank" rel="noopener"
+      <a href={storeUrl('how-it-works')} data-cta="how-it-works" target="_blank" rel="noopener"
         class="inline-flex items-center gap-2.5 bg-black hover:bg-gray-800 text-white text-base font-semibold py-3.5 px-6 rounded-lg shadow-sm hover:shadow-md no-underline transition-[transform,background-color,box-shadow] duration-200 ease-out-strong active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 focus:outline-none">
         <span class="flex-shrink-0 inline-flex items-center justify-center bg-white rounded-[3px] w-[22px] h-[22px]">
           <svg class="w-3.5 h-3.5" viewBox="0 0 48 48" aria-hidden="true">
@@ -500,7 +521,7 @@ function pillSvg(label: string): string {
           <span class="text-[11px] font-mono uppercase tracking-[0.15em] text-gray-500">Generator</span>
         </div>
         <h3 class="text-[19px] font-semibold text-white tracking-tight mb-2">Schema Markup Generator</h3>
-        <p class="text-[14px] text-gray-400 leading-[1.6] mb-6">Fill in a form, get valid JSON-LD ready to deploy. Product, FAQ, LocalBusiness, Article.</p>
+        <p class="text-[14px] text-gray-400 leading-[1.6] mb-6">Fill in a form, get valid JSON-LD ready to deploy. Product, Article, Event, Organization, Breadcrumbs and more.</p>
         <div class="rounded-lg p-3.5 text-[11px] font-mono leading-relaxed bg-gray-950 border border-gray-800">
           <div class="text-gray-500">{"{"}</div>
           <div class="pl-3"><span class="text-yellow-400">"@type"</span><span class="text-gray-500">:</span> <span class="text-green-400">"Product"</span><span class="text-gray-500">,</span></div>
@@ -636,14 +657,7 @@ function pillSvg(label: string): string {
       <h2 class="text-3xl sm:text-4xl font-bold text-black tracking-tight text-balance leading-[1.1]">Common questions.</h2>
     </div>
     <div class="space-y-2">
-      {[
-        { q: "What is JSON-LD structured data?", a: "JSON-LD is a script block embedded in web pages that tells search engines what the content is: a product, an article, a business. Google uses it to generate rich results (star ratings, recipe cards, FAQ dropdowns) in search. SEOMarkup makes all of it visible in one click." },
-        { q: "How do I see structured data on a website?", a: 'Install SEOMarkup, then click its icon on any page. It reads every <script type="application/ld+json"> block and renders them as an interactive tree — no DevTools, no source view.' },
-        { q: "Is SEOMarkup completely free?", a: "Yes. No freemium tier, no trial, no credit card. Free forever. It's open source under the MIT licence — inspect the code on GitHub." },
-        { q: "Does SEOMarkup track what websites I visit?", a: "No. The extension uses only the activeTab permission, which reads the current page when you open the popup. It makes zero network requests. Your browsing data never leaves your browser." },
-        { q: "What's the difference between JSON-LD, Microdata, and RDFa?", a: "All three embed structured data in web pages. JSON-LD lives in a <script> tag and is Google's recommended format. Microdata and RDFa live inline in HTML attributes. SEOMarkup renders JSON-LD in full; it detects and labels Microdata and RDFa when present." },
-        { q: "Does structured data improve Google rankings?", a: "Not directly. But it makes your pages eligible for rich results — star ratings, FAQs, product prices — which typically get higher click-through rates. Read the full breakdown in the resources section." },
-      ].map(faq => (
+      {faqs.map(faq => (
         <details class="group rounded-xl bg-gray-50 border border-gray-200 overflow-hidden">
           <summary class="flex items-center justify-between px-5 py-4 cursor-pointer select-none list-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-yellow-400 focus:outline-none">
             <span class="text-[15px] font-semibold text-gray-900 pr-4 leading-snug">{faq.q}</span>
@@ -668,15 +682,13 @@ function pillSvg(label: string): string {
 <!-- FINAL CTA -->
 <section class="py-20 md:py-28 lg:py-32 bg-yellow-400">
   <div class="max-w-2xl mx-auto px-5 sm:px-6 text-center">
-    <img src="/logo.png" alt="SEOMarkup extension icon" class="floating mx-auto mb-8"
-      style="width:72px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.18))" />
     <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold text-black tracking-tight text-balance leading-[1.1] mb-4">
       Inspect schema on any page. One click.
     </h2>
     <p class="text-base sm:text-lg mb-10 text-black/65 max-w-md mx-auto leading-[1.6]">
       Every JSON-LD block on any website, parsed and readable. Free, private, no account.
     </p>
-    <a href={CHROME_STORE_URL} target="_blank" rel="noopener"
+    <a href={storeUrl('final-cta')} data-cta="final-cta" target="_blank" rel="noopener"
       class="inline-flex items-center gap-2.5 bg-black hover:bg-gray-800 text-white text-base font-semibold py-3.5 px-7 rounded-lg shadow-sm hover:shadow-md no-underline transition-[transform,background-color,box-shadow] duration-200 ease-out-strong active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white focus:outline-none">
       <span class="flex-shrink-0 inline-flex items-center justify-center bg-white rounded-[3px] w-[22px] h-[22px]">
         <svg class="w-3.5 h-3.5" viewBox="0 0 48 48" aria-hidden="true">
@@ -722,17 +734,29 @@ function pillSvg(label: string): string {
         </svg>
       </button>
     </div>
-    <img
-      src="/app-recording.gif"
-      alt="SEOMarkup in action — detecting and displaying JSON-LD schemas on a page"
-      class="w-full block"
-      loading="lazy"
-    />
+    <video
+      id="demo-video"
+      class="w-full h-auto block"
+      width="800" height="470"
+      poster="/app-recording-poster.jpg"
+      muted loop playsinline preload="none"
+      aria-label="SEOMarkup in action — detecting and displaying JSON-LD schemas on a page"
+    >
+      <source src="/app-recording.webm" type="video/webm" />
+      <source src="/app-recording.mp4" type="video/mp4" />
+    </video>
   </div>
 </dialog>
 
 <script>
   const modal = document.getElementById('demo-modal') as HTMLDialogElement;
+  const video = document.getElementById('demo-video') as HTMLVideoElement | null;
+  // Play only while the dialog is open, so the video is not downloaded until someone asks for it.
+  new MutationObserver(() => {
+    if (!video) return;
+    if (modal.open) video.play().catch(() => {});
+    else video.pause();
+  }).observe(modal, { attributes: true, attributeFilter: ['open'] });
   modal?.addEventListener('click', (e) => {
     const rect = modal.getBoundingClientRect();
     const outside =

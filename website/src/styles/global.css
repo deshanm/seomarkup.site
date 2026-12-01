@@ -153,3 +153,10 @@ html {
   border-radius: 0.25rem;
   font-size: 0.875em;
 }
+
+/* Wide tables in articles scroll inside their own box instead of widening the page. */
+.prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}

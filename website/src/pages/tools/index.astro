@@ -1,13 +1,13 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { CHROME_STORE_URL } from '../../lib/extension-meta';
+import { storeUrl } from '../../lib/extension-meta';
 
 const tools = [
   {
     href: '/schema-generator/',
     icon: '<path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>',
     title: 'Schema Markup Generator',
-    desc: "Generate valid JSON-LD for Product, FAQ, LocalBusiness, and Article schemas. Every field requirement sourced from Google's official docs.",
+    desc: "Generate valid JSON-LD for Product, Article, Event, Organization, BreadcrumbList, LocalBusiness and FAQ. Every field requirement sourced from Google's official docs.",
     cta: 'Open Generator',
     dark: true,
   },
@@ -77,7 +77,8 @@ const tools = [
         <p class="text-gray-400 text-[14px] leading-relaxed">Every JSON-LD block on any page, parsed and readable. One click, no account.</p>
       </div>
       <a
-        href={CHROME_STORE_URL}
+        href={storeUrl('tools-cta')}
+        data-cta="tools-cta"
         target="_blank" rel="noopener"
         class="flex-shrink-0 inline-flex items-center gap-2.5 bg-yellow-400 hover:bg-yellow-300 text-black font-bold py-3.5 px-6 rounded-lg no-underline transition-[background-color,transform] duration-150 ease-out-strong active:scale-[0.97] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >

@@ -1,9 +1,13 @@
 import { useState } from 'preact/hooks';
-import { SerpMock, EligibilityList, SUPPORTED_TYPES, getPrimaryType } from './SerpPreview';
+import { SerpMock, EligibilityList, SUPPORTED_TYPES, getPrimaryType, isSupported } from './SerpPreview';
+import { isoDateFromToday, nextYear } from '../../lib/schema-validation';
 
 // ---------------------------------------------------------------------------
 // Example JSON-LD snippets for the loader buttons
 // ---------------------------------------------------------------------------
+
+// Built at load time so dates such as priceValidUntil and event start stay in the future.
+const EVENT_DAY = isoDateFromToday(90);
 
 const EXAMPLES: Record<string, string> = {
   Product: JSON.stringify({
@@ -19,44 +23,13 @@ const EXAMPLES: Record<string, string> = {
       "price": "49.99",
       "priceCurrency": "USD",
       "availability": "https://schema.org/InStock",
-      "priceValidUntil": "2026-12-31"
+      "priceValidUntil": nextYear()
     },
     "aggregateRating": {
       "@type": "AggregateRating",
       "ratingValue": "4.7",
       "reviewCount": "128"
     }
-  }, null, 2),
-
-  FAQ: JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "What is JSON-LD structured data?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "JSON-LD is Google's recommended format for structured data. It's a JSON script block that tells search engines what your content is — product, article, FAQ, and more."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Does structured data improve rankings?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Not directly. It makes pages eligible for rich results — star ratings, FAQ dropdowns, product prices — which typically improve click-through rates."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Is it free to add structured data?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. Structured data is just markup you add to your HTML. No cost, no third-party service required."
-        }
-      }
-    ]
   }, null, 2),
 
   Article: JSON.stringify({
@@ -89,11 +62,6 @@ const EXAMPLES: Record<string, string> = {
       "addressRegion": "IL",
       "postalCode": "62701",
       "addressCountry": "US"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.5",
-      "reviewCount": "89"
     }
   }, null, 2),
 
@@ -101,8 +69,8 @@ const EXAMPLES: Record<string, string> = {
     "@context": "https://schema.org",
     "@type": "Event",
     "name": "Annual Developer Conference",
-    "startDate": "2026-09-15T09:00",
-    "endDate": "2026-09-17T18:00",
+    "startDate": `${EVENT_DAY}T09:00`,
+    "endDate": `${EVENT_DAY}T18:00`,
     "location": {
       "@type": "Place",
       "name": "Tech Convention Center",
@@ -149,6 +117,36 @@ const EXAMPLES: Record<string, string> = {
       "reviewCount": "312"
     }
   }, null, 2),
+  FAQ: JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is JSON-LD structured data?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "JSON-LD is Google's recommended format for structured data. It's a JSON script block that tells search engines what your content is — product, article, FAQ, and more."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does structured data improve rankings?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Not directly. It makes pages eligible for rich results — review stars, product prices, event dates — which can improve click-through rates."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is it free to add structured data?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Structured data is just markup you add to your HTML. No cost, no third-party service required."
+        }
+      }
+    ]
+  }, null, 2),
 };
 
 // ---------------------------------------------------------------------------
@@ -157,12 +155,28 @@ const EXAMPLES: Record<string, string> = {
 
 interface ParsedSchema { '@type': string | string[]; [key: string]: unknown }
 
+/** Accepts bare JSON-LD or one or more pasted <script type="application/ld+json"> tags. */
+function stripScriptTags(raw: string): string[] {
+  const tags = [...raw.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(m => m[1]);
+  return tags.length ? tags : [raw];
+}
+
+function flatten(value: unknown, out: ParsedSchema[]) {
+  if (Array.isArray(value)) { value.forEach(v => flatten(v, out)); return; }
+  if (!value || typeof value !== 'object') return; // skips null, numbers and strings
+  const obj = value as Record<string, unknown>;
+  if (Array.isArray(obj['@graph'])) { flatten(obj['@graph'], out); return; }
+  out.push(obj as ParsedSchema);
+}
+
 function parseJsonLd(raw: string): { schemas: ParsedSchema[]; error: string | null } {
+  const schemas: ParsedSchema[] = [];
   try {
-    const parsed = JSON.parse(raw);
-    if (parsed['@graph']) return { schemas: parsed['@graph'], error: null };
-    if (Array.isArray(parsed)) return { schemas: parsed, error: null };
-    return { schemas: [parsed], error: null };
+    for (const block of stripScriptTags(raw)) {
+      if (!block.trim()) continue;
+      flatten(JSON.parse(block), schemas);
+    }
+    return { schemas, error: null };
   } catch (e) {
     return { schemas: [], error: (e as Error).message };
   }
@@ -176,11 +190,7 @@ export default function RichResultPreview() {
   const [raw, setRaw] = useState(EXAMPLES.Product);
 
   const { schemas, error } = parseJsonLd(raw);
-  const supported = schemas.filter(s => {
-    const t = s['@type'];
-    const types = Array.isArray(t) ? t : t ? [t] : [];
-    return types.some(t => SUPPORTED_TYPES.includes(t));
-  });
+  const supported = schemas.filter(s => isSupported(s));
   const unsupported = schemas.filter(s => !supported.includes(s));
 
   return (
@@ -190,11 +200,12 @@ export default function RichResultPreview() {
       <div>
         {/* Example loader */}
         <div class="mb-3">
-          <p class="text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500 mb-2">Load example</p>
-          <div class="flex flex-wrap gap-1.5">
+          <p id="rrp-examples" class="text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500 mb-2">Load example</p>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-labelledby="rrp-examples">
             {Object.keys(EXAMPLES).map(key => (
               <button
                 key={key}
+                type="button"
                 onClick={() => setRaw(EXAMPLES[key])}
                 class="text-[12px] font-medium px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-black transition-colors duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
               >
@@ -204,10 +215,13 @@ export default function RichResultPreview() {
           </div>
         </div>
 
-        <label class="block text-[13px] font-semibold text-gray-700 mb-2">
-          Paste your JSON-LD
+        <label for="rrp-input" class="block text-[13px] font-semibold text-gray-700 mb-2">
+          Paste your JSON-LD or &lt;script&gt; tag
         </label>
         <textarea
+          id="rrp-input"
+          aria-describedby={error ? 'rrp-error' : undefined}
+          aria-invalid={error ? true : undefined}
           class="w-full h-72 font-mono text-[12px] bg-white text-gray-800 rounded-xl p-4 outline-none resize-y border border-gray-200 focus:border-yellow-400 focus:shadow-[0_0_0_3px_rgba(250,204,21,0.15)] transition-[border-color,box-shadow] duration-150 leading-relaxed"
           value={raw}
           onInput={(e) => setRaw((e.target as HTMLTextAreaElement).value)}
@@ -215,18 +229,18 @@ export default function RichResultPreview() {
         />
 
         {error && (
-          <div class="mt-2 p-3 bg-red-50 border border-red-200 rounded-lg text-[12px] text-red-700 font-mono">
+          <div id="rrp-error" role="alert" class="mt-2 p-3 bg-red-50 border border-red-200 rounded-lg text-[12px] text-red-700 font-mono">
             Parse error: {error}
           </div>
         )}
         {!error && unsupported.length > 0 && (
-          <div class="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-[12px] text-blue-800">
-            {unsupported.map(s => getPrimaryType(s as Parameters<typeof getPrimaryType>[0])).join(', ')} detected but not previewable here.
+          <div class="mt-2 p-3 bg-gray-50 border border-gray-200 rounded-lg text-[12px] text-gray-800">
+            {unsupported.map(s => getPrimaryType(s) || 'Untyped item').join(', ')} detected but not previewable here.
             Use <a href="https://search.google.com/test/rich-results" target="_blank" rel="noopener" class="underline font-semibold">Google Rich Results Test</a> for the full check.
           </div>
         )}
 
-        <div class="mt-3 p-3.5 bg-yellow-50 border border-yellow-200 rounded-xl text-[11.5px] text-yellow-900 leading-relaxed">
+        <div class="mt-3 p-3.5 bg-yellow-50 border border-yellow-200 rounded-xl text-[11.5px] text-gray-900 leading-relaxed">
           <strong>Accuracy disclaimer:</strong> This preview models what Google has documented as eligible for rich results.
           Whether Google <em>actually</em> shows a rich result depends on page quality, query intent, crawl date, and other signals.
           Always verify with <a href="https://search.google.com/test/rich-results" target="_blank" rel="noopener" class="underline font-semibold">Google Rich Results Test</a>.
@@ -241,7 +255,7 @@ export default function RichResultPreview() {
             <svg class="w-8 h-8 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
           </div>
             <p class="text-[13px] font-semibold text-gray-600">No previewable schema detected.</p>
-            <p class="text-[12px] mt-1 text-gray-400">Supported: {SUPPORTED_TYPES.join(', ')}</p>
+            <p class="text-[12px] mt-1 text-gray-500">Supported: {SUPPORTED_TYPES.join(', ')}</p>
           </div>
         )}
 
@@ -249,7 +263,7 @@ export default function RichResultPreview() {
           const type = getPrimaryType(schema as Parameters<typeof getPrimaryType>[0]);
           return (
             <div key={i} class="space-y-4">
-              <div class="text-[11px] font-bold uppercase tracking-[0.1em] text-gray-400">{type} Preview</div>
+              <h2 class="text-[11px] font-bold uppercase tracking-[0.1em] text-gray-500">{type} Preview</h2>
               <div class="overflow-x-auto">
                 <SerpMock schema={schema as Parameters<typeof SerpMock>[0]['schema']} />
               </div>

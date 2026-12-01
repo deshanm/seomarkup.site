@@ -2,14 +2,18 @@
 title: "Schema.org Cheat Sheet: 25 Most-Used Types for SEO"
 description: "Required and recommended properties for the 25 most common schema types, each with a valid JSON-LD example you can copy straight away."
 publishedAt: "2026-05-15"
-updatedAt: "2026-05-15"
+updatedAt: "2026-12-01"
 author: "Deshan M"
 layout: '../layouts/ArticleLayout.astro'
 ---
 
+import { storeUrl } from '../lib/extension-meta';
+
 A quick-reference guide to the 25 most-used schema.org types. For each type: what it's for, required and recommended fields (per [Google's structured data documentation](https://developers.google.com/search/docs/appearance/structured-data)), and a minimal valid JSON-LD example.
 
 Copy any example, paste it into a `<script type="application/ld+json">` block, fill in your values, and validate with [Google Rich Results Test](https://search.google.com/test/rich-results).
+
+Google changes which rich results it shows. FAQ results are limited to well-known government and health sites (since August 2023), HowTo results were removed in 2023, the sitelinks search box was retired in November 2024, and in 2025 Google phased out several more, including Book Actions, Course Info, Claim Review, Estimated Salary, Learning Video, Special Announcement and Vehicle Listing. The markup for these types is still valid schema.org; it just no longer earns a visual feature. Each section below says where that applies. All names in the examples (Example Co., CraftCo and so on) are fictional.
 
 ---
 
@@ -18,7 +22,7 @@ Copy any example, paste it into a `<script type="application/ld+json">` block, f
 **Used for:** individual product pages on e-commerce sites.  
 **Enables:** product rich results, merchant listings, star ratings in SERPs.
 
-Required (per Google): `name` + at least one of `offers`, `review`, or `aggregateRating`.
+Required (per Google): `name` + at least one of `offers`, `review`, or `aggregateRating`. `priceValidUntil` is optional; if you set it, keep it in the future, because a date in the past can stop the price from showing.
 
 ```json
 {
@@ -34,7 +38,7 @@ Required (per Google): `name` + at least one of `offers`, `review`, or `aggregat
     "price": "49.99",
     "priceCurrency": "USD",
     "availability": "https://schema.org/InStock",
-    "priceValidUntil": "2026-12-31"
+    "priceValidUntil": "2027-12-31"
   },
   "aggregateRating": {
     "@type": "AggregateRating",
@@ -65,7 +69,7 @@ Required: `ratingValue` + (`reviewCount` or `ratingCount`). Ratings must be visi
 ## Review
 
 **Used for:** individual customer reviews.  
-**Enables:** review snippet in search results (requires `author`, `reviewRating`, `itemReviewed`).
+**Enables:** review snippet in search results (requires `author`, `reviewRating`, `itemReviewed`). Self-serving reviews of your own business on `LocalBusiness` or `Organization` pages have not been eligible for stars since 2019.
 
 ```json
 {
@@ -86,7 +90,7 @@ Required: `ratingValue` + (`reviewCount` or `ratingCount`). Ratings must be visi
 **Used for:** news articles, blog posts, in-depth guides.  
 **Enables:** article rich result (top stories, date in snippet).
 
-Required (per Google): `headline`, `image`, `datePublished`, `author`.
+Google lists no required properties for Article. Recommended: `headline`, `image`, `datePublished`, `dateModified`, `author`.
 
 ```json
 {
@@ -96,11 +100,11 @@ Required (per Google): `headline`, `image`, `datePublished`, `author`.
   "image": "https://example.com/article-image.jpg",
   "datePublished": "2026-05-01",
   "dateModified": "2026-05-10",
-  "author": { "@type": "Person", "name": "Deshan M" },
+  "author": { "@type": "Person", "name": "Jane Smith" },
   "publisher": {
     "@type": "Organization",
-    "name": "SEOMarkup.site",
-    "logo": { "@type": "ImageObject", "url": "https://www.seomarkup.site/logo.png" }
+    "name": "Example Co.",
+    "logo": { "@type": "ImageObject", "url": "https://example.com/logo.png" }
   }
 }
 ```
@@ -115,14 +119,14 @@ Required (per Google): `headline`, `image`, `datePublished`, `author`.
 
 ## NewsArticle
 
-**Used for:** news journalism. Adds `dateline` field. Same required fields as `Article`.
+**Used for:** news journalism. Adds `dateline` field. Same recommended fields as `Article`.
 
 ---
 
 ## FAQPage
 
 **Used for:** pages where questions and answers are the primary content.  
-**Enables:** FAQ accordion in search results (questions fold out directly in SERP).
+**Enables:** FAQ rich results only for well-known, authoritative government and health sites (since August 2023). For everyone else the markup is still valid and describes the page, but no accordion shows in search.
 
 Required: `mainEntity` array of `Question` objects, each with `name` and `acceptedAnswer`.
 
@@ -158,8 +162,8 @@ Required: `mainEntity` array of `Question` objects, each with `name` and `accept
 **Used for:** cooking recipes.  
 **Enables:** recipe rich result (image, cook time, rating, calories in SERP).
 
-Required (per Google): `name`, `image`, `author`.  
-Recommended: `description`, `prepTime`, `cookTime`, `totalTime`, `keywords`, `recipeYield`, `recipeCategory`, `recipeCuisine`, `nutrition`, `recipeIngredient`, `recipeInstructions`, `aggregateRating`.
+Required (per Google): `name`, `image`.  
+Recommended: `author`, `description`, `prepTime`, `cookTime`, `totalTime`, `keywords`, `recipeYield`, `recipeCategory`, `recipeCuisine`, `nutrition`, `recipeIngredient`, `recipeInstructions`, `aggregateRating`.
 
 ```json
 {
@@ -189,7 +193,7 @@ Recommended: `description`, `prepTime`, `cookTime`, `totalTime`, `keywords`, `re
 ## HowTo
 
 **Used for:** step-by-step instructional content (non-recipe).  
-**Enables:** HowTo rich result with numbered steps in SERP.
+**Enables:** nothing visual in Google any more: HowTo rich results were removed in 2023 (first on desktop, then entirely). The markup is still valid schema.org.
 
 Required: `name`, `step` (array of `HowToStep`).
 
@@ -211,7 +215,7 @@ Required: `name`, `step` (array of `HowToStep`).
 ## LocalBusiness
 
 **Used for:** physical business locations.  
-**Enables:** local knowledge panel, business hours, ratings, address in SERPs.
+**Enables:** business details such as hours and address in Google. Star ratings from reviews you collect about your own business (self-serving reviews) are not shown for `LocalBusiness` or `Organization`, so leave `aggregateRating` out unless the reviews come from a third-party site you embed.
 
 ```json
 {
@@ -232,8 +236,7 @@ Required: `name`, `step` (array of `HowToStep`).
   },
   "openingHoursSpecification": [
     { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "07:00", "closes": "18:00" }
-  ],
-  "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.5", "reviewCount": "89" }
+  ]
 }
 ```
 
@@ -251,7 +254,7 @@ Required: `name`, `step` (array of `HowToStep`).
   "url": "https://www.seomarkup.site",
   "logo": "https://www.seomarkup.site/logo.png",
   "sameAs": [
-    "https://github.com/deshanm/schema-markup"
+    "https://github.com/deshanm/seomarkup.site"
   ]
 }
 ```
@@ -287,8 +290,8 @@ Required (per Google): `name`, `startDate`, `location`.
   "@context": "https://schema.org",
   "@type": "Event",
   "name": "Structured Data Workshop",
-  "startDate": "2026-09-15T10:00:00",
-  "endDate": "2026-09-15T16:00:00",
+  "startDate": "2027-09-15T10:00:00+01:00",
+  "endDate": "2027-09-15T16:00:00+01:00",
   "eventStatus": "https://schema.org/EventScheduled",
   "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
   "location": {
@@ -296,8 +299,8 @@ Required (per Google): `name`, `startDate`, `location`.
     "name": "TechHub London",
     "address": { "@type": "PostalAddress", "addressLocality": "London", "addressCountry": "GB" }
   },
-  "organizer": { "@type": "Organization", "name": "SEOMarkup.site", "url": "https://www.seomarkup.site" },
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP", "availability": "https://schema.org/InStock", "validFrom": "2026-06-01" }
+  "organizer": { "@type": "Organization", "name": "Example Co.", "url": "https://example.com" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP", "availability": "https://schema.org/InStock", "validFrom": "2027-06-01" }
 }
 ```
 
@@ -314,12 +317,12 @@ Required (per Google): `name`, `description`, `thumbnailUrl`, `uploadDate`.
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  "name": "How to Inspect Structured Data with SEOMarkup",
-  "description": "A 3-minute walkthrough of the SEOMarkup Chrome extension.",
-  "thumbnailUrl": "https://www.seomarkup.site/og-image.png",
-  "uploadDate": "2026-01-10",
+  "name": "How to Inspect Structured Data",
+  "description": "A 3-minute walkthrough of reading JSON-LD on a live page.",
+  "thumbnailUrl": "https://example.com/video-thumbnail.jpg",
+  "uploadDate": "2026-01-10T08:00:00+00:00",
   "duration": "PT3M24S",
-  "embedUrl": "https://www.youtube.com/embed/4nP8GkuxYYo"
+  "embedUrl": "https://example.com/videos/inspect-structured-data"
 }
 ```
 
@@ -328,7 +331,7 @@ Required (per Google): `name`, `description`, `thumbnailUrl`, `uploadDate`.
 ## BreadcrumbList
 
 **Used for:** site navigation trails on any page type.  
-**Enables:** breadcrumb display in SERP snippet (replaces URL with readable path).
+**Enables:** a readable path in place of the URL in the search snippet (Google has since simplified this on mobile, where it may show only the domain).
 
 ```json
 {
@@ -347,9 +350,9 @@ Required (per Google): `name`, `description`, `thumbnailUrl`, `uploadDate`.
 ## Course
 
 **Used for:** online or offline educational courses.  
-**Enables:** course rich result.
+**Enables:** the Course Info rich result was phased out in 2025. The Course list carousel may still apply; check Google's search gallery before relying on it.
 
-Required (per Google): `name`, `description`, `provider`.
+Properties Google used: `name`, `description`, `provider`.
 
 ```json
 {
@@ -357,7 +360,7 @@ Required (per Google): `name`, `description`, `provider`.
   "@type": "Course",
   "name": "Structured Data Fundamentals",
   "description": "Learn how to implement JSON-LD structured data for SEO from scratch.",
-  "provider": { "@type": "Organization", "name": "SEOMarkup Academy", "sameAs": "https://www.seomarkup.site" }
+  "provider": { "@type": "Organization", "name": "Example Co.", "sameAs": "https://example.com" }
 }
 ```
 
@@ -365,17 +368,18 @@ Required (per Google): `name`, `description`, `provider`.
 
 ## Book
 
-**Used for:** books (physical or digital).
+**Used for:** books (physical or digital).  
+**Enables:** no rich result today: Book Actions were phased out in 2025. The markup still describes the book.
 
 ```json
 {
   "@context": "https://schema.org",
   "@type": "Book",
   "name": "The Structured Data Handbook",
-  "author": { "@type": "Person", "name": "Deshan M" },
+  "author": { "@type": "Person", "name": "Jane Smith" },
   "isbn": "9780000000000",
-  "numberOfPages": "320",
-  "publisher": { "@type": "Organization", "name": "SEOMarkup Press" }
+  "numberOfPages": 320,
+  "publisher": { "@type": "Organization", "name": "Example Co." }
 }
 ```
 
@@ -396,8 +400,8 @@ Required (per Google): `title`, `description`, `hiringOrganization`, `jobLocatio
   "description": "Build and maintain web applications...",
   "hiringOrganization": { "@type": "Organization", "name": "TechCorp", "sameAs": "https://techcorp.example.com" },
   "jobLocation": { "@type": "Place", "address": { "@type": "PostalAddress", "addressLocality": "London", "addressCountry": "GB" } },
-  "datePosted": "2026-05-01",
-  "validThrough": "2026-06-30",
+  "datePosted": "2027-05-01",
+  "validThrough": "2027-06-30T23:59:59+01:00",
   "employmentType": "FULL_TIME",
   "baseSalary": { "@type": "MonetaryAmount", "currency": "GBP", "value": { "@type": "QuantitativeValue", "value": 70000, "unitText": "YEAR" } }
 }
@@ -407,7 +411,7 @@ Required (per Google): `title`, `description`, `hiringOrganization`, `jobLocatio
 
 ## WebSite
 
-**Used for:** the root homepage. Enables sitelinks search box (with `potentialAction`).
+**Used for:** the root homepage. Helps Google pick your site name. The sitelinks search box that `potentialAction` used to enable was retired in November 2024.
 
 ```json
 {
@@ -423,17 +427,17 @@ Required (per Google): `title`, `description`, `hiringOrganization`, `jobLocatio
 ## SoftwareApplication
 
 **Used for:** web apps, mobile apps, browser extensions, desktop software.  
-**Enables:** application rich result with rating and OS info.
+**Enables:** software app rich result with rating and price. Google needs a rating (`aggregateRating` or `review`) and `offers.price`, and the rating must be shown on the page.
 
 ```json
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "SEOMarkup - Structured Data Inspector",
-  "applicationCategory": "BrowserApplication",
-  "operatingSystem": "Chrome",
+  "name": "Example Notes",
+  "applicationCategory": "ProductivityApplication",
+  "operatingSystem": "Android, iOS",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.8", "ratingCount": "42" }
+  "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.6", "ratingCount": "1200" }
 }
 ```
 
@@ -450,7 +454,7 @@ Required (per Google): `title`, `description`, `hiringOrganization`, `jobLocatio
   "url": "https://example.com/hero-image.jpg",
   "width": "1200",
   "height": "630",
-  "caption": "SEOMarkup extension open on a product page"
+  "caption": "A product photo on a white background"
 }
 ```
 
@@ -466,7 +470,7 @@ Required (per Google): `title`, `description`, `hiringOrganization`, `jobLocatio
   "@type": "Service",
   "name": "SEO Structured Data Audit",
   "description": "Full audit of your website's structured data implementation.",
-  "provider": { "@type": "Organization", "name": "SEOMarkup" },
+  "provider": { "@type": "Organization", "name": "Example Co." },
   "areaServed": "GB",
   "serviceType": "SEO Consulting"
 }
@@ -492,16 +496,16 @@ Different from FAQPage — use `FAQPage` for your own FAQ, `QAPage` for user-gen
 | Type | Enables | Key required fields |
 |------|---------|-------------------|
 | Product | Product rich results | `name` + offers/reviews |
-| FAQPage | FAQ accordion in SERP | `mainEntity` array |
-| Recipe | Recipe card | `name`, `image`, `author` |
-| Article | Top stories, article rich result | `headline`, `image`, `datePublished`, `author` |
+| FAQPage | Restricted: gov and health sites only | `mainEntity` array |
+| Recipe | Recipe card | `name`, `image` |
+| Article | Article rich result | none required; `headline`, `image`, dates, `author` recommended |
 | Event | Event rich result | `name`, `startDate`, `location` |
 | LocalBusiness | Local panel | `name`, `address` |
 | VideoObject | Video rich result | `name`, `description`, `thumbnailUrl`, `uploadDate` |
-| Course | Course rich result | `name`, `description`, `provider` |
+| Course | Course Info phased out (2025) | `name`, `description`, `provider` |
 | JobPosting | Google for Jobs | `title`, `description`, `hiringOrganization`, `jobLocation`, `datePosted` |
 | BreadcrumbList | Breadcrumb in SERP | `itemListElement` |
-| HowTo | How-to rich result | `name`, `step` |
+| HowTo | Removed (2023) | `name`, `step` |
 
 ---
 
@@ -509,6 +513,6 @@ Different from FAQPage — use `FAQPage` for your own FAQ, `QAPage` for user-gen
 
 - **[Google Rich Results Test](https://search.google.com/test/rich-results)** — paste URL or code, see eligibility
 - **[Schema.org Validator](https://validator.schema.org/)** — validates against schema.org spec
-- **[SEOMarkup Schema Generator](/schema-generator/)** — generate Product, FAQ, LocalBusiness, or Article JSON-LD
+- **[SEOMarkup Schema Generator](/schema-generator/)** — generate Product, Article, Event, Organization, BreadcrumbList, LocalBusiness or FAQ JSON-LD
 - **[SEOMarkup Rich Result Preview](/rich-result-preview/)** — visualise how your markup might render
-- **[SEOMarkup Chrome Extension](https://chromewebstore.google.com/detail/structured-data-schema-in/gaclifbkjcockpefkcjpgggmeolckind)** — inspect structured data on any live page
+- <strong><a href={storeUrl("schema-cheat-sheet")} data-cta="article-tools">SEOMarkup Chrome Extension</a></strong> — inspect structured data on any live page

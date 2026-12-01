@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    name: Extension tests and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+
+  website:
+    name: Website build and checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            website/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: website
+      - name: Type check
+        run: npm run check --if-present
+        working-directory: website
+      - run: npm run build
+        working-directory: website
+      - name: The site's own JSON-LD passes the extension's rules
+        run: node scripts/check-site-jsonld.js website/dist
+      - name: Check links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --root-dir website/dist
+            --max-retries 2
+            --accept 200,206,429,403
+            --exclude "^https://www\\.seomarkup\\.site"
+            --exclude "linkedin\\.com"
+            --exclude "chromewebstore\\.google\\.com"
+            --exclude "googletagmanager\\.com"
+            --exclude "fonts\\.(googleapis|gstatic)\\.com"
+            "website/dist/**/*.html"
+          fail: true
+
+  package:
+    name: Package extension
+    runs-on: ubuntu-latest
+    needs: extension
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/zip-extension.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-zip
+          path: dist/*.zip

@@ -1,12 +1,19 @@
 {
   "manifest_version": 3,
   "name": "SEOMarkup Structured Data Schema Inspector",
-  "short_name": "SEOmarkup Inspector",
-  "version": "1.0.8",
-  "description": "View and analyze JSON-LD structured data on any webpage. Built for SEO professionals, web developers, and data analysts.",
-  "permissions": ["activeTab", "scripting"],
+  "short_name": "SEOMarkup",
+  "version": "1.1.0",
+  "description": "See the JSON-LD, Microdata and RDFa on any page, and check it against Google's rich result requirements.",
+  "permissions": ["activeTab", "scripting", "storage"],
   "action": {
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_title": "Inspect structured data (Alt+Shift+S)"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Open SEOMarkup"
+    }
   },
   "icons": {
     "48": "icons/logo48.png",

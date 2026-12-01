@@ -1,28 +1,28 @@
 import type { APIRoute } from 'astro';
+import { SITE_URL } from '../lib/extension-meta';
+import { ARTICLES, mdxDates } from '../lib/articles';
 
-const SITE = 'https://www.seomarkup.site';
+const dates = mdxDates();
+const lastmodOf = (slug: string) => dates[slug]?.updatedAt ?? dates[slug]?.publishedAt;
 
-const pages = [
-  { url: '/',                              priority: '1.0', changefreq: 'weekly'  },
-  { url: '/schema-generator/',             priority: '0.9', changefreq: 'monthly' },
-  { url: '/rich-result-preview/',          priority: '0.9', changefreq: 'monthly' },
-  { url: '/schema-cheat-sheet/',           priority: '0.8', changefreq: 'monthly' },
-  { url: '/resources/',                    priority: '0.8', changefreq: 'weekly'  },
-  { url: '/how-google-uses-structured-data/', priority: '0.7', changefreq: 'monthly' },
-  { url: '/ecommerce-structured-data/',    priority: '0.7', changefreq: 'monthly' },
-  { url: '/llms-and-structured-data/',     priority: '0.7', changefreq: 'monthly' },
-  { url: '/tools/',                        priority: '0.6', changefreq: 'monthly' },
-  { url: '/privacy/',                      priority: '0.3', changefreq: 'yearly'  },
-  { url: '/terms/',                        priority: '0.3', changefreq: 'yearly'  },
+const pages: { url: string; lastmod?: string }[] = [
+  { url: '/' },
+  { url: '/schema-generator/' },
+  { url: '/rich-result-preview/' },
+  { url: '/tools/' },
+  { url: '/resources/' },
+  ...ARTICLES.map(a => ({ url: `/${a.slug}/`, lastmod: lastmodOf(a.slug) })),
+  { url: '/compare/' },
+  { url: '/changelog/' },
+  { url: '/privacy/', lastmod: lastmodOf('privacy') },
+  { url: '/terms/', lastmod: lastmodOf('terms') },
 ];
 
 export const GET: APIRoute = () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${pages.map(p => `  <url>
-    <loc>${SITE}${p.url}</loc>
-    <changefreq>${p.changefreq}</changefreq>
-    <priority>${p.priority}</priority>
+    <loc>${SITE_URL}${p.url}</loc>${p.lastmod ? `\n    <lastmod>${p.lastmod}</lastmod>` : ''}
   </url>`).join('\n')}
 </urlset>`;
 

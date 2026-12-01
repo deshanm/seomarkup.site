@@ -2,10 +2,12 @@
 title: "Structured Data for E-commerce: What You Need and Why"
 description: "How product schema markup helps e-commerce sites win rich results in Google Search — with real, validated JSON-LD examples."
 publishedAt: "2026-05-15"
-updatedAt: "2026-05-15"
+updatedAt: "2026-12-01"
 author: "Deshan M"
 layout: '../layouts/ArticleLayout.astro'
 ---
+
+import { storeUrl } from '../lib/extension-meta';
 
 If you run an online store and you're not using structured data, you are leaving money on the table. Not in a hand-wavy SEO sense — in a very literal sense: product listings with rich results get a higher click-through rate than plain blue links, and rich results require structured data.
 
@@ -56,7 +58,7 @@ Nested inside `Product` via the `offers` property. This is where price, currency
 
 **Recommended fields:**
 - `availability` — use `https://schema.org/InStock`, `OutOfStock`, or `PreOrder`
-- `priceValidUntil` — a future date in ISO 8601 format; Google uses this to determine whether price is current
+- `priceValidUntil` — optional. If you set it, use a future ISO 8601 date and keep it in the future; a date in the past can stop the price from showing
 - `url` — URL of the product page
 - `itemCondition` — `NewCondition`, `UsedCondition`, etc.
 - `shippingDetails` — increasingly used for merchant listings
@@ -79,7 +81,7 @@ Not product-specific, but essential for e-commerce category navigation. Shows th
 
 ## A real, validated example
 
-Here's a complete Product JSON-LD for a hypothetical running shoe. This example passes Google's Rich Results Test.
+Here's a complete Product JSON-LD for a hypothetical running shoe, written to Google's documented requirements. Paste it into the Rich Results Test to check it yourself. The `priceValidUntil` date is an example: keep yours in the future.
 
 ```json
 {
@@ -107,7 +109,7 @@ Here's a complete Product JSON-LD for a hypothetical running shoe. This example 
     "url": "https://example.com/products/aerostride-pro",
     "priceCurrency": "USD",
     "price": "129.99",
-    "priceValidUntil": "2026-12-31",
+    "priceValidUntil": "2027-12-31",
     "availability": "https://schema.org/InStock",
     "itemCondition": "https://schema.org/NewCondition"
   }
@@ -131,8 +133,8 @@ Place this tag anywhere in `<head>` or `<body>`. Google recommends `<head>` but 
 **1. Price mismatch**
 The `price` in your JSON-LD must match the price visible on the page. Google compares the two. If they don't match, your rich result eligibility may be revoked.
 
-**2. Missing `priceValidUntil`**
-Without this, Google may treat your price as expired. Always set it to a future date.
+**2. A `priceValidUntil` in the past**
+Leaving `priceValidUntil` out is fine. Setting it to a date that has passed is the problem: Google may treat the price as expired and drop it. If you use it, generate it from your pricing data so it never goes stale.
 
 **3. Fake or inaccessible reviews**
 `AggregateRating` must reflect reviews visible to all users (not behind a login wall). Don't fabricate ratings.
@@ -171,7 +173,7 @@ No. Google decides per-query whether to display rich results. Having valid schem
 Ideally yes. Template your JSON-LD so it generates dynamically from your product database. Most e-commerce platforms (Shopify, WooCommerce, BigCommerce) have first-party or well-supported third-party apps that do this.
 
 **What about multi-variant products?**
-If a product has multiple variants (sizes, colours), implement schema on the individual variant page with the variant's specific price, SKU, and availability. The parent/collection page can have a more general description.
+If a product has multiple variants (sizes, colours), give each variant its own price, SKU and availability. Google documents a `ProductGroup` type with `hasVariant` for this; see its [product variants guide](https://developers.google.com/search/docs/appearance/structured-data/product-variants).
 
 **Can I use Microdata or RDFa instead of JSON-LD?**
 Yes, Google supports all three formats. JSON-LD is strongly preferred because it doesn't require you to modify your HTML template — it's a standalone `<script>` block.
@@ -182,5 +184,5 @@ Yes, Google supports all three formats. JSON-LD is strongly preferred because it
 
 - **[Google Rich Results Test](https://search.google.com/test/rich-results)** — the authoritative check; paste your URL or code
 - **[Schema.org Validator](https://validator.schema.org/)** — validates against schema.org type definitions
-- **[SEOMarkup Chrome Extension](https://chromewebstore.google.com/detail/structured-data-schema-in/gaclifbkjcockpefkcjpgggmeolckind)** — inspect any product page to see what competitors are using
+- <strong><a href={storeUrl("ecommerce-structured-data")} data-cta="article-tools">SEOMarkup Chrome Extension</a></strong> — inspect any product page to see what competitors are using
 - **[SEOMarkup Schema Generator](/schema-generator/)** — generate a valid Product JSON-LD without writing it by hand
